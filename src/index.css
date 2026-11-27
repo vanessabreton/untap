@@ -1462,3 +1462,6 @@ html:has(.app.in-mode), body:has(.app.in-mode) { background: var(--bg); }
 .cv-cue { margin: 0; font-size: max(.78rem, 3.9cqw); line-height: 1.3; font-weight: 600; color: var(--ink); text-wrap: balance; }
 .cv-art.open .cv-cue { display: none; }
 .session .cv-title { -webkit-line-clamp: 2; }
+/* Always a clear gap between the sets and the Fait button; the art gives up the room. */
+.cardv .cv-sets + .cv-done, .cardv .cv-done { margin-top: max(3cqh, 12px); }
+.cardv .cv-art { min-height: 12cqh; }

@@ -564,7 +564,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
           </ol>
         )}
         <button className="sess-bottom-btn" aria-pressed={overview} onClick={() => setOverview(!overview)}>
-          <Glyph art={overview ? '🃏' : '📜'} className="tab-icon" />{overview ? 'Cartes' : 'Liste'}
+          <Glyph art={overview ? '⚔️' : '📜'} className="tab-icon" />{overview ? 'Combat' : 'Liste'}
         </button>
       </nav>
 
