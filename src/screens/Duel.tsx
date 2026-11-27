@@ -168,7 +168,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
     wasKo.current = fight.ko
   }, [fight.ko])
 
-  // The card leaves to the right when done, to the left when passed, and the next one comes in.
+  // The card leaves to the left when done (the past), to the right when put off (later), and the next one comes in.
   const cardRef = useRef<HTMLElement>(null)
   const [leaving, setLeaving] = useState(false)
   const go = (to: number, dir: 1 | -1) => {
@@ -177,8 +177,11 @@ export function Duel({ data, date, initialType, onExit }: Props) {
     if (!card || target === index) { setIndex(target); return }
     setLeaving(true)
     card.animate(
-      [{ transform: card.style.transform || 'none' }, { transform: `translateX(${dir * 130}%) rotate(${dir * 18}deg)`, opacity: 0 }],
-      { duration: 280, easing: 'cubic-bezier(.5, 0, .7, .5)', fill: 'forwards' },
+      [
+        { transform: card.style.transform || 'none' },
+        { transform: `translate(${dir * 135}%, -46px) rotate(${dir * 24}deg)`, opacity: 0 },
+      ],
+      { duration: 340, easing: 'cubic-bezier(.45, 0, .65, .35)', fill: 'forwards' },
     ).onfinish = () => {
       setLeaving(false)
       setIndex(target)
@@ -192,12 +195,13 @@ export function Duel({ data, date, initialType, onExit }: Props) {
   // A card whose last set was just tapped flies off by itself.
   const done = step ? stepDone(step, workout) : false
   const seen = useRef({ key: '', done })
+  const finishing = useRef(false)
   useEffect(() => {
     const key = `${type}:${index}`
     const finished = seen.current.key === key && done && !seen.current.done
     seen.current = { key, done }
-    if (!finished || index >= steps.length - 1) return
-    const t = setTimeout(() => go(nextOpen(index), 1), 550)
+    if (!finished || finishing.current || index >= steps.length - 1) return
+    const t = setTimeout(() => go(nextOpen(index), -1), 550)
     return () => clearTimeout(t)
     // go and nextOpen read the latest workout; the trigger is the card turning done.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -208,21 +212,42 @@ export function Duel({ data, date, initialType, onExit }: Props) {
     const on = values[i] > 0
     save({ sets: { ...workout.sets, [e.id]: values.map((v, k) => (k === i ? (on ? 0 : markOf(e)) : v)) } })
     if (on) return
+    punch()
     const lastSet = values.filter((v) => v > 0).length + 1 >= e.sets
     setRestEnd(e.phase === 'main' && !(lastSet && step.kind === 'single') ? clock() + REST_SECONDS * 1000 : null)
     setRestLeft(REST_SECONDS)
   }
 
-  // Swiping right says "done": any set not yet tapped is ticked. Left passes the card for now.
+  const punch = () =>
+    cardRef.current?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03) rotate(-.6deg)', offset: 0.4 }, { transform: 'scale(1)' }], { duration: 240, easing: 'ease-out' })
+
+  // "Done" (left swipe or button): each set not yet tapped gets its seal, one by one, then the card leaves for the past.
+  // Right puts the card off for later.
   const finishStep = () => {
-    if (!step) return
-    const sets = { ...workout.sets }
+    if (!step || finishing.current) return
+    const pending: [Exercise, number][] = []
     for (const e of step.items) {
       if (e.optional) continue
-      sets[e.id] = Array.from({ length: e.sets }, (_, k) => (workout.sets[e.id]?.[k] ?? 0) || markOf(e))
+      for (let k = 0; k < e.sets; k++) if (!((workout.sets[e.id]?.[k] ?? 0) > 0)) pending.push([e, k])
     }
-    save({ sets })
+    const target = nextOpen(index)
     setRestEnd(null)
+    if (!pending.length) { go(target, -1); return }
+    finishing.current = true
+    let sets = { ...workout.sets }
+    pending.forEach(([e, k], i) => {
+      setTimeout(() => {
+        const values = Array.from({ length: e.sets }, (_, j) => sets[e.id]?.[j] ?? 0)
+        values[k] = markOf(e)
+        sets = { ...sets, [e.id]: values }
+        saveWorkout({ ...workout, sets })
+        punch()
+      }, 120 + i * 190)
+    })
+    setTimeout(() => {
+      finishing.current = false
+      go(target, -1)
+    }, 120 + pending.length * 190 + 380)
   }
 
   const drag = useRef<{ x: number; y: number; dx: number; active: boolean } | null>(null)
@@ -237,6 +262,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
     const dx = ev.clientX - d.x
     if (!d.active && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(ev.clientY - d.y)) {
       d.active = true
+      ev.currentTarget.classList.add('dragging')
       try { ev.currentTarget.setPointerCapture(ev.pointerId) } catch { /* pointer already gone */ }
     }
     if (!d.active) return
@@ -248,12 +274,15 @@ export function Duel({ data, date, initialType, onExit }: Props) {
     const d = drag.current
     drag.current = null
     setPull(0)
+    ev.currentTarget.classList.remove('dragging')
     if (!d?.active) return
-    if (d.dx > SWIPE) {
-      if (!stepDone(step, workout)) finishStep()
-      go(nextOpen(index), 1)
-    } else if (d.dx < -SWIPE) {
-      go(index + 1, -1)
+    if (d.dx < -SWIPE) {
+      // Back to the centre first, so the seals are seen landing before the card leaves.
+      ev.currentTarget.animate([{ transform: ev.currentTarget.style.transform }, { transform: 'none' }], { duration: 200, easing: 'ease-out' })
+      ev.currentTarget.style.transform = ''
+      finishStep()
+    } else if (d.dx > SWIPE) {
+      go(index + 1, 1)
     } else {
       ev.currentTarget.animate([{ transform: ev.currentTarget.style.transform }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.3, 1.5, .5, 1)' })
       ev.currentTarget.style.transform = ''
@@ -300,6 +329,20 @@ export function Duel({ data, date, initialType, onExit }: Props) {
         </div>
       </div>
 
+      {!isRun && (
+        <div className="sess-progress">
+          <ol aria-label={`${played} cartes faites sur ${steps.length}`}>
+            {steps.map((s, i) => (
+              <li key={s.key} className={`${stepDone(s, workout) ? 'done' : ''}${i === index && !overview ? ' current' : ''}`} />
+            ))}
+          </ol>
+          <span className="sess-progress-count">{played} / {steps.length}</span>
+          <button className="sess-list-btn" aria-pressed={overview} onClick={() => setOverview(!overview)}>
+            {overview ? 'Cartes' : 'Liste'}
+          </button>
+        </div>
+      )}
+
       {isRun ? (
         <section className="swipe-card run-card">
           <p className="swipe-kicker">La course</p>
@@ -324,6 +367,12 @@ export function Duel({ data, date, initialType, onExit }: Props) {
               </li>
             ))}
           </ol>
+          <div className="sess-info">
+            <p><strong>{routine.name}</strong> · {routine.minutes} · {formatLong(date)}</p>
+            {ramp && <p><strong>{ramp.label}.</strong> {ramp.notes}</p>}
+            {routine.footer && <p>{routine.footer}</p>}
+            <p>Ce combat blesse {boss.name} de <strong>{formatNumber(damage.total, 2)}</strong> PV.</p>
+          </div>
         </section>
       ) : step && (
         <div className="swipe-deck">
@@ -339,6 +388,14 @@ export function Duel({ data, date, initialType, onExit }: Props) {
             </button>
           )}
 
+          {next && (
+            <div className="swipe-card under" aria-hidden="true">
+              <p className="swipe-kicker">{shortGroup(next.group)}</p>
+              <p className="swipe-title">{stepTitle(next)}</p>
+              {next.kind !== 'list' && <div className="swipe-art"><Art id={next.items[0].id} icon={iconFor(next.items[0])} /></div>}
+            </div>
+          )}
+
           <article
             key={`${type}:${step.key}`}
             ref={cardRef}
@@ -348,8 +405,8 @@ export function Duel({ data, date, initialType, onExit }: Props) {
             onPointerUp={onUp}
             onPointerCancel={onUp}
           >
-            <span className="swipe-stamp stamp-done" style={{ opacity: Math.max(0, pull) }} aria-hidden="true">Fait</span>
-            <span className="swipe-stamp stamp-later" style={{ opacity: Math.max(0, -pull) }} aria-hidden="true">Plus tard</span>
+            <span className="swipe-stamp stamp-done" style={{ opacity: Math.max(0, -pull) }} aria-hidden="true">Fait</span>
+            <span className="swipe-stamp stamp-later" style={{ opacity: Math.max(0, pull) }} aria-hidden="true">Plus tard</span>
 
             <p className="swipe-kicker">
               {shortGroup(step.group)} · {index + 1} / {steps.length}
@@ -396,33 +453,20 @@ export function Duel({ data, date, initialType, onExit }: Props) {
             )}
 
             <div className="swipe-actions">
-              <button className="ghost-btn small" onClick={() => go(index + 1, -1)} disabled={index >= steps.length - 1}>← Plus tard</button>
-              <button className="ghost-btn small done-btn" onClick={() => { if (!done) finishStep(); go(nextOpen(index), 1) }}>{done ? 'Suivant →' : 'Fait →'}</button>
+              <button className="ghost-btn small done-btn" onClick={finishStep}>{done ? '← Suivant' : '← Fait'}</button>
+              <button className="ghost-btn small" onClick={() => go(index + 1, 1)} disabled={index >= steps.length - 1}>Plus tard →</button>
             </div>
           </article>
         </div>
       )}
 
-      {!isRun && (
-        <button className="overview-toggle" onClick={() => setOverview(!overview)}>
-          {overview ? 'Revenir aux cartes' : `Voir toute la séance · ${played} / ${steps.length} faites`}
-        </button>
-      )}
 
-      {fight.ko && !celebrate ? (
+      {fight.ko && !celebrate && (
         <section className="sess-done">
           <p><strong>{opponent.name}</strong> est hors de combat.</p>
           <button className="primary-btn" onClick={onExit}>Retour au tour</button>
         </section>
-      ) : (
-        <p className="day-total">Ce combat blesse {boss.name} de <strong>{formatNumber(damage.total, 2)}</strong> PV</p>
       )}
-
-      <details className="ramp">
-        <summary><strong>{routine.name}</strong> · {routine.minutes} · {formatLong(date)}</summary>
-        {ramp && <p className="note"><strong>{ramp.label}.</strong> {ramp.notes}</p>}
-        {routine.footer && <p className="note">{routine.footer}</p>}
-      </details>
 
       {restEnd && (
         <div className="sess-rest" role="status">

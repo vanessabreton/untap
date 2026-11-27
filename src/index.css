@@ -1003,3 +1003,28 @@ html:has(.app.in-mode), body:has(.app.in-mode) { background: var(--bg); }
 .swipe-overview button.done { opacity: .6; }
 .swipe-overview button.current { box-shadow: inset 3px 0 0 var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--surface)); }
 .run-card { align-self: center; }
+
+/* Swipe polish: a stack, a lift while dragging, a promotion for the next card. */
+.swipe-card { animation: promote .34s cubic-bezier(.2, .9, .3, 1.12); transition: box-shadow .15s; }
+@keyframes promote { from { transform: translateY(14px) scale(.94); opacity: .6; } }
+.swipe-card.under { position: absolute; top: 4px; left: 50%; z-index: 1; max-height: 420px; overflow: hidden; transform: translate(-50%, 14px) scale(.94); opacity: .6; filter: saturate(.8); pointer-events: none; animation: none; }
+.swipe-card.under .swipe-title { font-size: 1.4rem; }
+.swipe-card.dragging { cursor: grabbing; box-shadow: 0 0 0 1.5px var(--ink), inset 0 0 0 4px var(--paper-hi), inset 0 0 0 5px color-mix(in srgb, var(--line) 55%, transparent), 0 26px 44px rgba(59, 42, 26, .35); }
+.swipe-peek { transition: transform .25s, opacity .25s; }
+/* Done flies left (the past), later flies right: stamps sit on the side the card leaves from. */
+.stamp-done { left: auto; right: 18px; transform: rotate(12deg); }
+.stamp-later { right: auto; left: 18px; transform: rotate(-14deg); }
+
+/* Session progress: steps, count and the list toggle, right under the creature. */
+.sess-progress { display: flex; align-items: center; gap: 10px; }
+.sess-progress ol { list-style: none; margin: 0; padding: 0; flex: 1; display: flex; gap: 3px; }
+.sess-progress li { flex: 1; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--line) 35%, transparent); }
+.sess-progress li.done { background: var(--R); }
+.sess-progress li.current { background: var(--gold); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--gold) 40%, transparent); }
+.sess-progress-count { font-family: 'Oswald', sans-serif; font-weight: 500; font-size: .85rem; color: var(--ink-2); }
+.sess-list-btn { min-height: 32px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: 99px; background: transparent; color: var(--ink-2); font-size: .82rem; }
+.sess-list-btn[aria-pressed='true'] { background: var(--ink-2); color: var(--on-fill); border-color: var(--ink); }
+.sess-info { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: color-mix(in srgb, var(--surface) 70%, transparent); font-size: .84rem; color: var(--ink-2); }
+.sess-info p { margin: 0 0 6px; }
+.sess-info p:last-child { margin-bottom: 0; }
+.swipe-deck { padding-bottom: 84px; }
