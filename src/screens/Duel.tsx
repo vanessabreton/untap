@@ -349,9 +349,8 @@ export function Duel({ data, date, initialType, onExit }: Props) {
             <span style={{ width: `${(hpLeft / fight.hp) * 100}%` }} />
           </div>
         </div>
-        <span className="sess-heart">
-          <svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 2.5 11.6A5.6 5.6 0 0 1 12 4.2a5.6 5.6 0 0 1 9.5 7.4Z" /></svg>
-          <b>{fight.ko ? '✓' : formatNumber(hpLeft)}</b>
+        <span className="sess-hp-tag" aria-hidden="true">
+          {fight.ko ? <b>K.O.</b> : <><b>{formatNumber(hpLeft)}</b><small>/{formatNumber(fight.hp)}</small></>}
         </span>
       </div>
 

@@ -1269,3 +1269,77 @@ html:has(.app.in-mode), body:has(.app.in-mode) { background: var(--bg); }
 .swipe-hand .mini-icon { width: 28px; height: 28px; background: transparent; }
 .swipe-hand .mini-icon .glyph { width: 24px; height: 24px; }
 .swipe-hand .mini-text { font-size: .68rem; font-weight: 600; color: var(--ink-2); }
+
+/* ════ Session, after the wireframe ════ */
+/* Creature: a big round portrait overlapping a banner; HP on a tilted tag at the banner's corner. */
+.session .sess-foe { position: relative; display: block; min-height: 96px; margin-left: 0; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+.session .sess-foe-art { position: absolute; z-index: 2; left: 0; top: 0; width: 96px; height: 96px; border-radius: 50%; background: var(--grain), radial-gradient(circle at 50% 40%, var(--paper-hi), color-mix(in srgb, var(--c) 25%, var(--surface-2))); box-shadow: 0 0 0 1.5px var(--ink), inset 0 0 0 4px var(--paper-hi), inset 0 0 0 5px color-mix(in srgb, var(--line) 60%, transparent), 0 6px 14px var(--shadow); }
+.session .sess-foe-art .glyph { width: 64px; height: 64px; }
+.session .sess-foe-art img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.session .sess-foe-body { margin: 14px 0 0 64px; padding: 10px 52px 12px 42px; border-radius: 10px; background: var(--grain), linear-gradient(120deg, color-mix(in srgb, var(--c) 18%, var(--surface)), var(--surface) 70%); box-shadow: 0 0 0 1px var(--line), inset 0 0 0 3px var(--surface), inset 0 0 0 4px color-mix(in srgb, var(--line) 40%, transparent), 0 4px 10px var(--shadow); gap: 6px; }
+.session .sess-foe-name { font-size: 1rem; }
+.session .sess-hp { height: 18px; }
+.sess-hp-tag { position: absolute; z-index: 3; right: 6px; top: 2px; min-width: 54px; height: 50px; padding: 0 8px; display: flex; align-items: baseline; justify-content: center; gap: 1px; border-radius: 8px; background: var(--grain), linear-gradient(160deg, var(--paper-hi), var(--surface-2)); box-shadow: 0 0 0 1.5px var(--ink), 0 4px 8px var(--shadow); transform: rotate(6deg); line-height: 50px; }
+.sess-hp-tag b { font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 1.6rem; color: var(--ink); }
+.sess-hp-tag small { font-family: 'Oswald', sans-serif; font-size: .78rem; color: var(--ink-2); }
+.session .sess-heart { display: none; }
+.session .sess-hit { top: 30%; left: 60%; font-size: 1.6rem; }
+
+/* Card: ~55% of the width, centred with air around it; the hand behind it from its middle down. */
+.session .swipe-deck { justify-content: center; padding: 0; }
+.swipe-stack { width: min(56%, calc(56vh * .716)); height: auto; max-height: none; max-width: none; aspect-ratio: 63 / 88; margin: 0 0 22%; transform: none; }
+.session .swipe-stack .swipe-card { container-type: size; }
+.swipe-hand .sess-mini { width: 68%; aspect-ratio: 63 / 88; bottom: auto; top: 52%; padding: 12px 10px; justify-content: flex-end; }
+.swipe-hand .sess-mini.prev { left: -26%; transform: rotate(-4deg); transform-origin: 50% 0; }
+.swipe-hand .sess-mini.next { right: -26%; transform: rotate(4deg); transform-origin: 50% 0; }
+.swipe-hand .sess-mini.prev:hover, .swipe-hand .sess-mini.prev:focus-visible { transform: rotate(-4deg); }
+.swipe-hand .sess-mini.next:hover, .swipe-hand .sess-mini.next:focus-visible { transform: rotate(4deg); }
+.swipe-hand .sess-mini.prev { align-items: flex-start; text-align: left; }
+.swipe-hand .sess-mini.next { align-items: flex-end; text-align: right; }
+.swipe-hand .mini-text { max-width: 55%; }
+
+/* Card content scaled to the card. */
+.session .swipe-card { padding: 7cqh 6cqw 5cqh; gap: 2cqh; justify-content: space-between; }
+.session .swipe-kicker { font-size: max(.55rem, 2.6cqw); }
+.session .swipe-title { font-size: max(1rem, 7.6cqw); }
+.session .swipe-art, .session .swipe-art.small { flex: 0 1 30cqh; max-height: 30cqh; min-height: 0; }
+.session .swipe-art .glyph { height: 70%; }
+.session .swipe-spec { font-size: max(.85rem, 5cqw); }
+.session .sess-set.big { width: max(38px, 15cqw); height: max(38px, 15cqw); font-size: max(.95rem, 5.5cqw); }
+.session .swipe-sets { gap: 3cqw; }
+.session .swipe-note { font-size: max(.7rem, 3.5cqw); -webkit-line-clamp: 3; }
+.session .swipe-done { min-height: max(30px, 11cqw); font-size: max(.75rem, 4cqw); padding: 0 5cqw; }
+.session .swipe-checklist li { grid-template-columns: max(30px, 12cqw) 1fr; gap: 3cqw; }
+.session .swipe-checklist .sess-set { width: max(28px, 11cqw); height: max(28px, 11cqw); }
+.session .swipe-check-name { font-size: max(.8rem, 4.6cqw); }
+.session .swipe-check-spec { font-size: max(.68rem, 3.4cqw); }
+@container (max-height: 330px) { .session .swipe-note { display: none; } }
+
+/* Bottom: two square buttons in the corners, the dots in between, the current one bigger. */
+.sess-bottom-btn { min-width: 64px; min-height: 46px; padding: 0 12px; justify-content: center; border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: 10px; background: var(--grain), linear-gradient(170deg, var(--paper-hi), var(--surface-2)); box-shadow: 0 2px 6px var(--shadow); color: var(--ink); }
+.sess-bottom-btn[aria-pressed='true'] { text-decoration: none; background: var(--ink-2); color: var(--on-fill); }
+.sess-dots { align-items: center; gap: 6px; }
+.sess-dots li { width: 12px; height: 12px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface-2) 80%, transparent); }
+.sess-dots li.done { background: var(--R); border-color: #5a2215; }
+.sess-dots li.current { width: 22px; height: 22px; background: var(--gold); border-color: #5a3a0c; box-shadow: none; }
+/* Wireframe fixes: room for the content, an art panel that shrinks instead of overlapping, dots on one line. */
+.swipe-stack { width: min(62%, calc(58vh * .716)); margin-bottom: 20%; }
+.session .swipe-art, .session .swipe-art.small { flex: 1 1 0; max-height: 34cqh; min-height: 0; overflow: hidden; }
+.session .swipe-art .glyph { width: auto; height: 72%; max-height: 96px; }
+.session .swipe-title { font-size: max(1.05rem, 8cqw); line-height: 1.08; }
+.session .swipe-card > * { flex-shrink: 0; }
+.session .swipe-card > .swipe-art { flex-shrink: 1; }
+.sess-dots { flex-wrap: nowrap; gap: 4px; max-width: none; }
+.sess-dots li { width: 9px; height: 9px; flex: none; }
+.sess-dots li.current { width: 16px; height: 16px; }
+/* Card interior: content stacked from the top, the art fills what's left. */
+.session .swipe-card { justify-content: flex-start; gap: 3cqh; }
+.session .swipe-card > .swipe-art, .session .swipe-card > .swipe-art.small { flex: 1 1 auto; max-height: none; min-height: 22cqh; }
+.session .swipe-title { font-size: max(1.1rem, 9cqw); }
+.session .swipe-done { margin-top: auto; }
+/* List cards: no art, the list scrolls inside the card if it's long. */
+.session .swipe-card > .swipe-art.small { display: none; }
+.session .swipe-card > .swipe-checklist { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin-block: 0; }
+.session .swipe-card { padding: 5cqh 6cqw 4cqh; }
+.session .swipe-checklist li { row-gap: 0; }
+.session .swipe-check-spec { margin-top: 0; }
