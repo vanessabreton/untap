@@ -1120,3 +1120,4 @@ html:has(.app.in-mode), body:has(.app.in-mode) { background: var(--bg); }
 /* Only the step rows are full-width rows; the routine switch stays as chips. */
 .swipe-overview .routine-chips button { width: auto; display: inline-flex; flex-direction: row; align-items: center; padding: 7px 14px; border-radius: 99px; }
 .swipe-overview .sess-steps button { width: 100%; }
+.swipe-hint { justify-content: flex-start; font-size: .74rem; font-weight: 600; }

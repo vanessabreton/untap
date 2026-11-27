@@ -435,8 +435,6 @@ export function Duel({ data, date, initialType, onExit }: Props) {
 
             <p className="swipe-hint" aria-hidden="true">
               <span>← fait</span>
-              <span>glisse la carte</span>
-              <span>plus tard →</span>
             </p>
           </article>
           </div>
