@@ -1102,3 +1102,18 @@ html:has(.app.in-mode), body:has(.app.in-mode) { background: var(--bg); }
 .mini-seal { position: absolute; top: -8px; right: -6px; width: 24px; height: 24px; display: grid; place-items: center; background: radial-gradient(circle at 38% 32%, #c0654d, var(--R) 55%, #6e2a1c); clip-path: polygon(101.2% 50.0%, 94.4% 60.1%, 95.0% 71.7%, 84.8% 77.7%, 81.2% 89.1%, 70.3% 92.1%, 61.1% 98.7%, 50.0% 95.5%, 38.9% 98.7%, 30.3% 91.0%, 18.7% 89.2%, 14.4% 78.4%, 5.0% 71.7%, 5.6% 60.1%, 0.0% 50.0%, 4.5% 39.6%, 5.0% 28.3%, 15.2% 22.3%, 18.8% 10.9%, 30.3% 9.0%, 38.6% 0.1%, 50.0% 4.5%, 61.1% 1.3%, 69.7% 9.0%, 80.6% 11.7%, 86.5% 20.9%, 95.0% 28.3%, 94.4% 39.9%); }
 .mini-seal .glyph { width: 14px; height: 14px; --glyph: #f3e3c3; }
 .swipe-stack { height: min(calc(100% - 74px), 560px); }
+
+/* Prev / next tucked under the card's bottom corners, tilted, overlapping. */
+.session .swipe-deck { gap: 0; }
+.swipe-stack { z-index: 2; height: min(calc(100% - 54px), 560px); }
+.swipe-nav { position: relative; z-index: 1; width: 94%; max-width: 400px; margin-top: -30px; padding: 0 2px; }
+.sess-mini { width: 47%; max-width: 190px; min-height: 84px; align-items: flex-end; padding: 34px 12px 10px; transition: transform .2s; }
+.sess-mini.prev { transform: rotate(-7deg); transform-origin: 100% 0; }
+.sess-mini.next { transform: rotate(7deg); transform-origin: 0 0; }
+.sess-mini:hover, .sess-mini:focus-visible { transform: rotate(0) translateY(4px); }
+.sess-mini .mini-seal { top: auto; bottom: 46px; }
+.sess-mini:hover, .sess-mini:focus-visible { transform: none; }
+.sess-mini.prev:hover, .sess-mini.prev:focus-visible { transform: rotate(-7deg); }
+.sess-mini.next:hover, .sess-mini.next:focus-visible { transform: rotate(7deg); }
+@media (hover: hover) { .sess-mini.prev:hover, .sess-mini.next:hover { transform: rotate(0) translateY(4px); } }
+.sess-mini .mini-seal { top: auto; bottom: 8px; right: 8px; }
