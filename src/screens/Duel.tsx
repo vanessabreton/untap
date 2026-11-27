@@ -114,6 +114,13 @@ export function Duel({ data, date, initialType, onExit }: Props) {
   const prev = index > 0 ? steps[index - 1] : undefined
   const next = index < steps.length - 1 ? steps[index + 1] : undefined
   const played = steps.filter((s) => stepDone(s, workout)).length
+  // The coaching tip is cut to a few lines; a tap shows it whole.
+  const [tipOpen, setTipOpen] = useState(false)
+  const [tipFor, setTipFor] = useState('')
+  if (step && tipFor !== `${type}:${step.key}`) { setTipFor(`${type}:${step.key}`); setTipOpen(false) }
+  const phaseSteps = step ? steps.filter((s) => s.group === step.group) : []
+  const phasePos = step ? phaseSteps.indexOf(step) + 1 : 0
+  const phaseCount = phaseSteps.length
   const weekCount = sessionDaysInWeek(data.days, weekStart(date))
   const bossNow = bossState(data.days, monthKey(date), data.workouts)
 
@@ -419,7 +426,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
           <article
             key={`${type}:${step.key}`}
             ref={cardRef}
-            className={`swipe-card${done ? ' done' : ''}${leaving ? ' leaving' : ''}`}
+            className={`swipe-card cardv kind-${step.kind}${done ? ' done' : ''}${leaving ? ' leaving' : ''}`}
             onPointerDown={onDown}
             onPointerMove={onMove}
             onPointerUp={onUp}
@@ -428,16 +435,15 @@ export function Duel({ data, date, initialType, onExit }: Props) {
             <span className="swipe-stamp stamp-done" style={{ opacity: Math.max(0, -pull) }} aria-hidden="true">Fait</span>
             <span className="swipe-stamp stamp-later" style={{ opacity: Math.max(0, pull) }} aria-hidden="true">Plus tard</span>
 
-            <p className="swipe-kicker">
-              {shortGroup(step.group)} · {index + 1} / {steps.length}
+            <p className="cv-kicker">
+              {shortGroup(step.group)} {phasePos} / {phaseCount}
               {step.kind === 'combo' && <span className="sess-tag">combo</span>}
             </p>
-            <h2 className="swipe-title">{stepTitle(step)}</h2>
+            <h2 className="cv-title">{stepTitle(step)}</h2>
+            {step.kind === 'single' && <p className="cv-spec">{spec(step.items[0])}{step.items[0].optional ? ' · optionnel' : ''}</p>}
 
             {step.kind === 'list' ? (
-              <>
-              <div className="swipe-art small"><Art id={step.key} icon={iconFor(step.items[0])} /></div>
-              <ul className="swipe-checklist">
+              <ul className="cv-art cv-list">
                 {step.items.map((e) => {
                   const on = isDone(e, workout)
                   return (
@@ -445,37 +451,40 @@ export function Duel({ data, date, initialType, onExit }: Props) {
                       <button className={`sess-set${on ? ' on' : ''}`} aria-pressed={on} aria-label={e.name} onClick={() => toggle(e, 0)}>
                         {on && <Glyph art="⚔️" />}
                       </button>
-                      <span className="swipe-check-name">{e.name}{e.optional && <small> · optionnel</small>}</span>
-                      <span className="swipe-check-spec">{spec(e)}</span>
+                      <span><b>{e.name}</b>{e.optional && <small> · optionnel</small>}<small>{spec(e)}</small></span>
                     </li>
                   )
                 })}
               </ul>
-              </>
             ) : (
               <>
-                <div className="swipe-art"><Art id={step.items[0].id} icon={iconFor(step.items[0])} /></div>
-                {step.items.map((e) => {
-                  const values = Array.from({ length: e.sets }, (_, i) => workout.sets[e.id]?.[i] ?? 0)
-                  return (
-                    <div key={e.id} className="swipe-move">
-                      {step.kind === 'combo' && <p className="swipe-move-name">{e.name}</p>}
-                      <p className="swipe-spec">{spec(e)}{e.optional ? ' · optionnel' : ''}</p>
-                      <div className="swipe-sets" role="group" aria-label={`Séries de ${e.name}`}>
-                        {values.map((v, i) => (
-                          <button key={i} className={`sess-set big${v > 0 ? ' on' : ''}`} aria-pressed={v > 0} aria-label={`${e.name}, série ${i + 1}`} onClick={() => toggle(e, i)}>
-                            {v > 0 ? <Glyph art="⚔️" /> : i + 1}
-                          </button>
-                        ))}
+                <div className={`cv-art${tipOpen ? ' open' : ''}`}>
+                  <Art id={step.items[0].id} icon={iconFor(step.items[0])} />
+                  {step.kind === 'single' && step.items[0].note && (
+                    <button className="cv-tip" onClick={() => setTipOpen(!tipOpen)} aria-expanded={tipOpen}>{step.items[0].note}</button>
+                  )}
+                </div>
+                <div className={`cv-sets${step.kind === 'combo' ? ' combo' : ''}`}>
+                  {step.items.map((e) => {
+                    const values = Array.from({ length: e.sets }, (_, i) => workout.sets[e.id]?.[i] ?? 0)
+                    return (
+                      <div key={e.id} className="cv-set-row">
+                        {step.kind === 'combo' && <span className="cv-set-label">{e.name} · {spec(e)}</span>}
+                        <div className="cv-circles" role="group" aria-label={`Séries de ${e.name}`}>
+                          {values.map((v, i) => (
+                            <button key={i} className={`sess-set big${v > 0 ? ' on' : ''}`} aria-pressed={v > 0} aria-label={`${e.name}, série ${i + 1}`} onClick={() => toggle(e, i)}>
+                              {v > 0 ? <Glyph art="⚔️" /> : i + 1}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )
-                })}
-                {step.kind === 'single' && step.items[0].note && <p className="swipe-note">{step.items[0].note}</p>}
+                    )
+                  })}
+                </div>
               </>
             )}
 
-            <button className="swipe-done" onClick={finishStep} disabled={done}>
+            <button className="cv-done" onClick={finishStep} disabled={done}>
               {done ? 'Fait ✓' : 'Fait'}
             </button>
           </article>
