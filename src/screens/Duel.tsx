@@ -376,25 +376,8 @@ export function Duel({ data, date, initialType, onExit }: Props) {
         </section>
       ) : step && (
         <div className="swipe-deck">
-          {prev && (
-            <button className={`swipe-peek peek-prev${stepDone(prev, workout) ? ' done' : ''}`} onClick={() => go(index - 1, 1)} aria-label={`Revenir à ${stepTitle(prev)}`}>
-              <span>{stepTitle(prev)}</span>
-              {stepDone(prev, workout) && <i aria-hidden="true"><Glyph art="⚔️" /></i>}
-            </button>
-          )}
-          {next && (
-            <button className="swipe-peek peek-next" onClick={() => go(index + 1, -1)} aria-label={`Passer à ${stepTitle(next)}`}>
-              <span>{stepTitle(next)}</span>
-            </button>
-          )}
-
-          {next && (
-            <div className="swipe-card under" aria-hidden="true">
-              <p className="swipe-kicker">{shortGroup(next.group)}</p>
-              <p className="swipe-title">{stepTitle(next)}</p>
-              {next.kind !== 'list' && <div className="swipe-art"><Art id={next.items[0].id} icon={iconFor(next.items[0])} /></div>}
-            </div>
-          )}
+          <div className="swipe-stack">
+          {next && <div className="swipe-card under" aria-hidden="true" />}
 
           <article
             key={`${type}:${step.key}`}
@@ -415,6 +398,8 @@ export function Duel({ data, date, initialType, onExit }: Props) {
             <h2 className="swipe-title">{stepTitle(step)}</h2>
 
             {step.kind === 'list' ? (
+              <>
+              <div className="swipe-art small"><Art id={step.key} icon={iconFor(step.items[0])} /></div>
               <ul className="swipe-checklist">
                 {step.items.map((e) => {
                   const on = isDone(e, workout)
@@ -429,6 +414,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
                   )
                 })}
               </ul>
+              </>
             ) : (
               <>
                 <div className="swipe-art"><Art id={step.items[0].id} icon={iconFor(step.items[0])} /></div>
@@ -457,6 +443,20 @@ export function Duel({ data, date, initialType, onExit }: Props) {
               <button className="ghost-btn small" onClick={() => go(index + 1, 1)} disabled={index >= steps.length - 1}>Plus tard →</button>
             </div>
           </article>
+          </div>
+
+          <div className="swipe-nav">
+            {prev ? (
+              <button className={`swipe-pill${stepDone(prev, workout) ? ' done' : ''}`} onClick={() => go(index - 1, 1)} aria-label={`Revenir à ${stepTitle(prev)}`}>
+                <span aria-hidden="true">←</span> <span className="swipe-pill-text">{stepTitle(prev)}</span> {stepDone(prev, workout) && <span aria-hidden="true">✓</span>}
+              </button>
+            ) : <span />}
+            {next ? (
+              <button className="swipe-pill" onClick={() => go(index + 1, -1)} aria-label={`Passer à ${stepTitle(next)}`}>
+                <span className="swipe-pill-text">{stepTitle(next)}</span> <span aria-hidden="true">→</span>
+              </button>
+            ) : <span />}
+          </div>
         </div>
       )}
 

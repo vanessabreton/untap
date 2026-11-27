@@ -1054,3 +1054,25 @@ html:has(.app.in-mode), body:has(.app.in-mode) { background: var(--bg); }
   .session .sess-set.big { width: 46px; height: 46px; }
   .session .swipe-note { -webkit-line-clamp: 2; }
 }
+
+/* Swipe layout, take two: a natural-height card centred in the space, the next one stacked behind, prev/next as pills. */
+.session .swipe-deck { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 0 4px; }
+.swipe-stack { position: relative; width: 88%; max-width: 380px; min-height: 0; display: flex; flex-direction: column; flex: 0 1 auto; max-height: calc(100% - 50px); }
+.session .swipe-stack .swipe-card { width: 100%; max-width: none; height: auto; max-height: 100%; min-height: 0; }
+.session .swipe-card.under { position: absolute; inset: 0; z-index: 1; height: auto; max-height: none; padding: 0; transform: translateY(12px) scale(.95); opacity: .55; left: auto; }
+.session .swipe-art { flex: 0 1 190px; min-height: 64px; }
+.session .swipe-art .glyph { width: min(112px, 64%); height: min(112px, 64%); }
+.swipe-nav { width: 88%; max-width: 380px; display: flex; justify-content: space-between; gap: 8px; flex: none; }
+.swipe-pill { max-width: 48%; min-height: 36px; display: inline-flex; align-items: center; gap: 4px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 99px; background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--ink-2); font-size: .78rem; }
+.swipe-pill-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.swipe-pill.done { color: var(--muted); }
+.swipe-pill.done span:last-child { color: var(--R); font-weight: 700; }
+.session .swipe-peek { display: none; }
+/* Every card has the same size, like a real deck; the art takes what the content leaves. */
+.swipe-stack { height: min(calc(100% - 50px), 560px); max-height: none; }
+.session .swipe-stack .swipe-card { height: 100%; }
+.session .swipe-art { flex: 1 1 auto; max-height: 230px; min-height: 56px; }
+.session .swipe-art.small { flex: 1 1 auto; max-height: 150px; }
+.session .swipe-checklist { flex: 0 1 auto; }
+.session .swipe-actions { margin-top: auto; }
+.session .swipe-card .swipe-checklist { margin-block: auto; }
