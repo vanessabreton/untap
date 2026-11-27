@@ -1226,3 +1226,6 @@ html:has(.app.in-mode), body:has(.app.in-mode) { background: var(--bg); }
 .session .swipe-stack .swipe-card:not(.under) { z-index: 3; }
 .session .swipe-card.under { z-index: 2; }
 .session { overflow: clip; } .app.in-mode main { overflow-x: clip; }
+/* Card + hand grow with the screen and sit centred as one group. */
+.session .swipe-deck { justify-content: center; padding: 0 0 16%; }
+.swipe-stack { height: min(76%, 640px); max-width: 86%; }
