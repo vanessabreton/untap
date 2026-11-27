@@ -1179,3 +1179,9 @@ html:has(.app.in-mode), body:has(.app.in-mode) { background: var(--bg); }
 .session .swipe-note { -webkit-line-clamp: 3; font-size: .8rem; }
 .sess-bottom { padding-top: 2px; }
 .session .swipe-art.small { flex: 1 1 auto; max-height: 220px; }
+/* Middle ground on card size. */
+.swipe-stack { height: min(calc(100% - 64px), 520px); max-width: 82%; }
+.swipe-nav { width: min(94%, 380px); margin-top: -42px; }
+.session .swipe-title { font-size: clamp(1.15rem, 3vh, 1.55rem); }
+.session .sess-set.big { width: 48px; height: 48px; }
+.session .swipe-art.small { max-height: 160px; }
