@@ -342,6 +342,17 @@ export function Duel({ data, date, initialType, onExit }: Props) {
       ) : null}
       {overview ? (
         <section className="swipe-overview">
+          {!isRun && <p className="sess-switch-label">Cette séance</p>}
+          {!isRun && <ol className="sess-steps">
+            {steps.map((s, i) => (
+              <li key={s.key}>
+                <button className={`${stepDone(s, workout) ? 'done' : ''}${i === index ? ' current' : ''}`} onClick={() => { setIndex(i); setOverview(false) }}>
+                  <span>{stepTitle(s)}</span>
+                  <small>{shortGroup(s.group)}{stepDone(s, workout) ? ' · fait' : ''}</small>
+                </button>
+              </li>
+            ))}
+          </ol>}
           <p className="sess-switch-label">Changer de séance</p>
           <div className="routine-chips" role="group" aria-label="Séance">
             {choices.map((id) => (
@@ -351,17 +362,6 @@ export function Duel({ data, date, initialType, onExit }: Props) {
               </button>
             ))}
           </div>
-          <p className="sess-switch-label">Cette séance</p>
-          <ol>
-            {steps.map((s, i) => (
-              <li key={s.key}>
-                <button className={`${stepDone(s, workout) ? 'done' : ''}${i === index ? ' current' : ''}`} onClick={() => { setIndex(i); setOverview(false) }}>
-                  <span>{stepTitle(s)}</span>
-                  <small>{shortGroup(s.group)}{stepDone(s, workout) ? ' · fait' : ''}</small>
-                </button>
-              </li>
-            ))}
-          </ol>
           <div className="sess-info">
             <p><strong>{routine.name}</strong> · {routine.minutes} · {formatLong(date)}</p>
             {ramp && <p><strong>{ramp.label}.</strong> {ramp.notes}</p>}
