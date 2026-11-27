@@ -308,7 +308,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
         </div>
         <div className="sess-foe-body">
           <p className="sess-foe-name">{opponent.name}</p>
-          <div className="sess-hp" role="img" aria-label={`${formatNumber(hpLeft)} points de vie sur ${formatNumber(fight.hp)}`} style={{ '--segments': Math.max(1, Math.round(fight.hp / 5)) } as CSSProperties}>
+          <div className="sess-hp" role="img" aria-label={`${formatNumber(hpLeft)} points de vie sur ${formatNumber(fight.hp)}`} style={{ '--segments': Math.max(1, isRun ? 6 : steps.length) } as CSSProperties}>
             <span style={{ width: `${(hpLeft / fight.hp) * 100}%` }} />
           </div>
         </div>
@@ -318,32 +318,16 @@ export function Duel({ data, date, initialType, onExit }: Props) {
         </span>
       </div>
 
-      <div className="swipe-bar">
-        <div className="routine-chips" role="group" aria-label="Séance">
-          {choices.map((id) => (
-            <button key={id} aria-pressed={type === id} onClick={() => pick(id)}>
-              {ROUTINES[id].short}
-              {id === planned && <i className="planned" aria-label="proposée aujourd'hui" />}
-            </button>
-          ))}
-        </div>
+      <div className="sess-line">
+        <span className="sess-line-text">
+          <strong>{routine.short}</strong>{isRun ? ` · ${formatNumber(workout.minutes ?? 0)} / ${formatNumber(workout.target ?? DEFAULT_CARDIO_MINUTES)} min` : ` · ${played} / ${steps.length} cartes`}
+        </span>
+        <button className="sess-list-btn" aria-pressed={overview} onClick={() => setOverview(!overview)}>
+          {overview ? 'Retour aux cartes' : 'Liste'}
+        </button>
       </div>
 
-      {!isRun && (
-        <div className="sess-progress">
-          <ol aria-label={`${played} cartes faites sur ${steps.length}`}>
-            {steps.map((s, i) => (
-              <li key={s.key} className={`${stepDone(s, workout) ? 'done' : ''}${i === index && !overview ? ' current' : ''}`} />
-            ))}
-          </ol>
-          <span className="sess-progress-count">{played} / {steps.length}</span>
-          <button className="sess-list-btn" aria-pressed={overview} onClick={() => setOverview(!overview)}>
-            {overview ? 'Cartes' : 'Liste'}
-          </button>
-        </div>
-      )}
-
-      {isRun ? (
+      {overview ? null : isRun ? (
         <section className="swipe-card run-card">
           <p className="swipe-kicker">La course</p>
           <h2 className="swipe-title">Course facile</h2>
@@ -355,8 +339,19 @@ export function Duel({ data, date, initialType, onExit }: Props) {
           </div>
           <p className="swipe-note">Une allure où tu peux parler.</p>
         </section>
-      ) : overview ? (
+      ) : null}
+      {overview ? (
         <section className="swipe-overview">
+          <p className="sess-switch-label">Changer de séance</p>
+          <div className="routine-chips" role="group" aria-label="Séance">
+            {choices.map((id) => (
+              <button key={id} aria-pressed={type === id} onClick={() => { pick(id); setOverview(false) }}>
+                {ROUTINES[id].short}
+                {id === planned && <i className="planned" aria-label="proposée aujourd'hui" />}
+              </button>
+            ))}
+          </div>
+          <p className="sess-switch-label">Cette séance</p>
           <ol>
             {steps.map((s, i) => (
               <li key={s.key}>
@@ -374,7 +369,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
             <p>Ce combat blesse {boss.name} de <strong>{formatNumber(damage.total, 2)}</strong> PV.</p>
           </div>
         </section>
-      ) : step && (
+      ) : !isRun && step && (
         <div className="swipe-deck">
           <div className="swipe-stack">
           {next && <div className="swipe-card under" aria-hidden="true" />}
@@ -438,22 +433,26 @@ export function Duel({ data, date, initialType, onExit }: Props) {
               </>
             )}
 
-            <div className="swipe-actions">
-              <button className="ghost-btn small done-btn" onClick={finishStep}>{done ? '← Suivant' : '← Fait'}</button>
-              <button className="ghost-btn small" onClick={() => go(index + 1, 1)} disabled={index >= steps.length - 1}>Plus tard →</button>
-            </div>
+            <p className="swipe-hint" aria-hidden="true">
+              <span>← fait</span>
+              <span>glisse la carte</span>
+              <span>plus tard →</span>
+            </p>
           </article>
           </div>
 
           <div className="swipe-nav">
             {prev ? (
-              <button className={`swipe-pill${stepDone(prev, workout) ? ' done' : ''}`} onClick={() => go(index - 1, 1)} aria-label={`Revenir à ${stepTitle(prev)}`}>
-                <span aria-hidden="true">←</span> <span className="swipe-pill-text">{stepTitle(prev)}</span> {stepDone(prev, workout) && <span aria-hidden="true">✓</span>}
+              <button className={`sess-mini prev${stepDone(prev, workout) ? ' done' : ''}`} onClick={() => go(index - 1, 1)} aria-label={`Revenir à ${stepTitle(prev)}`}>
+                <span className="mini-icon"><Art id={prev.items[0].id} icon={iconFor(prev.items[0])} /></span>
+                <span className="mini-text"><small>{stepDone(prev, workout) ? 'Fait' : 'Avant'}</small>{stepTitle(prev)}</span>
+                {stepDone(prev, workout) && <span className="mini-seal" aria-hidden="true"><Glyph art="⚔️" /></span>}
               </button>
             ) : <span />}
             {next ? (
-              <button className="swipe-pill" onClick={() => go(index + 1, -1)} aria-label={`Passer à ${stepTitle(next)}`}>
-                <span className="swipe-pill-text">{stepTitle(next)}</span> <span aria-hidden="true">→</span>
+              <button className="sess-mini next" onClick={() => go(index + 1, -1)} aria-label={`Passer à ${stepTitle(next)}`}>
+                <span className="mini-text"><small>Ensuite</small>{stepTitle(next)}</span>
+                <span className="mini-icon"><Art id={next.items[0].id} icon={iconFor(next.items[0])} /></span>
               </button>
             ) : <span />}
           </div>
