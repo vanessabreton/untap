@@ -103,7 +103,13 @@ function HpRing({ segments, fraction }: { segments: number; fraction: number }) 
   )
 }
 
-const stepTitle = (s: Step) => (s.kind === 'list' ? shortGroup(s.group) : s.items.map((e) => e.name).join(' + '))
+// Titles keep the exercise's name only; what follows the first comma is a cue shown inside the card.
+const shortEx = (e: Exercise) => e.name.split(',')[0].trim()
+const cueOf = (e: Exercise) => {
+  const rest = e.name.split(',').slice(1).join(',').trim()
+  return rest ? rest.charAt(0).toUpperCase() + rest.slice(1) + '.' : ''
+}
+const stepTitle = (s: Step) => (s.kind === 'list' ? shortGroup(s.group) : s.items.map(shortEx).join(' + '))
 
 const vibrate = (pattern: number | number[]) => {
   try {
@@ -487,7 +493,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
                       <button className={`sess-set${on ? ' on' : ''}`} aria-pressed={on} aria-label={e.name} onClick={() => toggle(e, 0)}>
                         {on && <Glyph art="⚔️" />}
                       </button>
-                      <span><b>{e.name}</b>{e.optional && <small> · optionnel</small>}<small>{spec(e)}</small></span>
+                      <span><b>{shortEx(e)}</b>{e.optional && <small> · optionnel</small>}<small>{[cueOf(e).replace(/\.$/, ''), spec(e)].filter(Boolean).join(' · ')}</small></span>
                     </li>
                   )
                 })}
@@ -496,6 +502,10 @@ export function Duel({ data, date, initialType, onExit }: Props) {
               <>
                 <div className={`cv-art${tipOpen ? ' open' : ''}`}>
                   <Art id={step.items[0].id} icon={iconFor(step.items[0])} />
+                  {step.kind === 'single' && cueOf(step.items[0]) && <p className="cv-cue">{cueOf(step.items[0])}</p>}
+                  {step.kind === 'combo' && step.items.some((e) => cueOf(e)) && (
+                    <p className="cv-cue">{step.items.map((e) => cueOf(e) && `${shortEx(e)} : ${cueOf(e).toLowerCase()}`).filter(Boolean).join(' ')}</p>
+                  )}
                   {step.kind === 'single' && step.items[0].note && (
                     <button className="cv-tip" onClick={() => setTipOpen(!tipOpen)} aria-expanded={tipOpen}>{step.items[0].note}</button>
                   )}
@@ -505,7 +515,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
                     const values = Array.from({ length: e.sets }, (_, i) => workout.sets[e.id]?.[i] ?? 0)
                     return (
                       <div key={e.id} className="cv-set-row">
-                        {step.kind === 'combo' ? <span className="cv-set-label">{e.name} · {spec(e)}</span> : <p className="cv-sets-spec">{spec(e)}{e.optional ? ' · optionnel' : ''}</p>}
+                        {step.kind === 'combo' ? <span className="cv-set-label">{shortEx(e)} · {spec(e)}</span> : <p className="cv-sets-spec">{spec(e)}{e.optional ? ' · optionnel' : ''}</p>}
                         <div className="cv-circles" role="group" aria-label={`Séries de ${e.name}`}>
                           {values.map((v, i) => (
                             <button key={i} className={`sess-set big${v > 0 ? ' on' : ''}`} aria-pressed={v > 0} aria-label={`${e.name}, série ${i + 1}`} onClick={() => toggle(e, i)}>
