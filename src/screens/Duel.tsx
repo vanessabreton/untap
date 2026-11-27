@@ -400,6 +400,21 @@ export function Duel({ data, date, initialType, onExit }: Props) {
       ) : !isRun && step && (
         <div className="swipe-deck">
           <div className="swipe-stack">
+          <div className="swipe-hand">
+            {prev ? (
+              <button className={`sess-mini prev${stepDone(prev, workout) ? ' done' : ''}`} onClick={() => go(index - 1, 1)} aria-label={`Revenir à ${stepTitle(prev)}`}>
+                <span className="mini-icon"><Art id={prev.items[0].id} icon={iconFor(prev.items[0])} /></span>
+                <span className="mini-text">{stepTitle(prev)}</span>
+                {stepDone(prev, workout) && <span className="mini-seal" aria-hidden="true"><Glyph art="⚔️" /></span>}
+              </button>
+            ) : <span />}
+            {next ? (
+              <button className="sess-mini next" onClick={() => go(index + 1, -1)} aria-label={`Passer à ${stepTitle(next)}`}>
+                <span className="mini-icon"><Art id={next.items[0].id} icon={iconFor(next.items[0])} /></span>
+                <span className="mini-text">{stepTitle(next)}</span>
+              </button>
+            ) : <span />}
+          </div>
           {next && <div className="swipe-card under" aria-hidden="true" />}
 
           <article
@@ -467,21 +482,6 @@ export function Duel({ data, date, initialType, onExit }: Props) {
           </article>
           </div>
 
-          <div className="swipe-nav">
-            {prev ? (
-              <button className={`sess-mini prev${stepDone(prev, workout) ? ' done' : ''}`} onClick={() => go(index - 1, 1)} aria-label={`Revenir à ${stepTitle(prev)}`}>
-                <span className="mini-icon"><Art id={prev.items[0].id} icon={iconFor(prev.items[0])} /></span>
-                <span className="mini-text">{stepTitle(prev)}</span>
-                {stepDone(prev, workout) && <span className="mini-seal" aria-hidden="true"><Glyph art="⚔️" /></span>}
-              </button>
-            ) : <span />}
-            {next ? (
-              <button className="sess-mini next" onClick={() => go(index + 1, -1)} aria-label={`Passer à ${stepTitle(next)}`}>
-                <span className="mini-icon"><Art id={next.items[0].id} icon={iconFor(next.items[0])} /></span>
-                <span className="mini-text">{stepTitle(next)}</span>
-              </button>
-            ) : <span />}
-          </div>
         </div>
       )}
 

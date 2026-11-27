@@ -1210,3 +1210,19 @@ html:has(.app.in-mode), body:has(.app.in-mode) { background: var(--bg); }
 .sess-dots li.done { background: var(--R); }
 .sess-dots li.current { background: var(--gold); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 35%, transparent); }
 .sess-foe-hp { display: none; }
+
+/* The hand: previous and next as small cards (same ratio as the big one), fanned behind its lower corners. */
+.session .swipe-deck { justify-content: flex-start; padding-top: 2px; }
+.swipe-stack { height: min(80%, 540px); max-width: 84%; }
+.swipe-hand { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.swipe-hand .sess-mini { pointer-events: auto; position: absolute; bottom: -17%; width: 42%; max-width: none; min-height: 0; aspect-ratio: 63 / 88; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; padding: 10px 8px 14px; border-radius: 10px; text-align: center; }
+.swipe-hand .sess-mini.prev { left: -5%; transform: rotate(-14deg); transform-origin: 70% 100%; }
+.swipe-hand .sess-mini.next { right: -5%; left: auto; transform: rotate(14deg); transform-origin: 30% 100%; align-items: center; text-align: center; }
+.swipe-hand .sess-mini.prev:hover, .swipe-hand .sess-mini.prev:focus-visible { transform: rotate(-14deg); }
+.swipe-hand .sess-mini.next:hover, .swipe-hand .sess-mini.next:focus-visible { transform: rotate(14deg); }
+.swipe-hand .mini-icon { width: 34px; height: 34px; }
+.swipe-hand .mini-text { font-size: .72rem; -webkit-line-clamp: 2; }
+.swipe-hand .mini-seal { top: 10px; right: 10px; bottom: auto; }
+.session .swipe-stack .swipe-card:not(.under) { z-index: 3; }
+.session .swipe-card.under { z-index: 2; }
+.session { overflow: clip; } .app.in-mode main { overflow-x: clip; }
