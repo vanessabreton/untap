@@ -1161,3 +1161,21 @@ html:has(.app.in-mode), body:has(.app.in-mode) { background: var(--bg); }
 .sess-rest { bottom: calc(76px + env(safe-area-inset-bottom)); }
 .session .sess-done { display: none; }
 .session .swipe-overview { flex: 1; }
+/* Minis keep their tilt: no hover motion. */
+.sess-mini, .sess-mini:hover, .sess-mini:focus-visible { transition: none; }
+.sess-mini.prev, .sess-mini.prev:hover, .sess-mini.prev:focus-visible { transform: rotate(-9deg); }
+.sess-mini.next, .sess-mini.next:hover, .sess-mini.next:focus-visible { transform: rotate(9deg); }
+@media (hover: hover) { .sess-mini.prev:hover { transform: rotate(-9deg); } .sess-mini.next:hover { transform: rotate(9deg); } }
+.session .sess-foe { position: relative; z-index: 5; }
+.session .swipe-deck { position: relative; z-index: 6; }
+/* Bigger cards: use the phone's height and width. */
+.session { gap: 8px; }
+.swipe-stack { height: min(calc(100% - 48px), 640px); max-width: 92%; aspect-ratio: 63 / 88; }
+.swipe-nav { width: min(98%, 420px); margin-top: -46px; }
+.session .swipe-card { padding: 14px 14px 12px; }
+.session .swipe-title { font-size: clamp(1.2rem, 3.4vh, 1.7rem); }
+.session .sess-set.big { width: 52px; height: 52px; }
+.session .swipe-spec { font-size: 1rem; }
+.session .swipe-note { -webkit-line-clamp: 3; font-size: .8rem; }
+.sess-bottom { padding-top: 2px; }
+.session .swipe-art.small { flex: 1 1 auto; max-height: 220px; }

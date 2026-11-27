@@ -187,6 +187,43 @@ export function Duel({ data, date, initialType, onExit }: Props) {
       setIndex(target)
     }
   }
+
+  // A finished card attacks: a wind-up, a lunge into the creature, the impact, then it vanishes.
+  const attack = (to: number) => {
+    const card = cardRef.current
+    const foe = foeRef.current
+    const target = Math.max(0, Math.min(steps.length - 1, to))
+    if (!card || !foe) { setIndex(target); return }
+    const a = card.getBoundingClientRect()
+    const b = foe.getBoundingClientRect()
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2)
+    const dy = b.top + b.height / 2 - (a.top + a.height / 2)
+    setLeaving(true)
+    card.animate(
+      [
+        { transform: card.style.transform || 'none', opacity: 1 },
+        { transform: 'translateY(26px) scale(1.04) rotate(2deg)', opacity: 1, offset: 0.25 },
+        { transform: `translate(${dx}px, ${dy}px) scale(.22) rotate(-14deg)`, opacity: 1, offset: 0.62 },
+        { transform: `translate(${dx}px, ${dy}px) scale(.3) rotate(-10deg)`, opacity: 0 },
+      ],
+      { duration: 620, easing: 'cubic-bezier(.5, 0, .3, 1)', fill: 'forwards' },
+    ).onfinish = () => {
+      setLeaving(false)
+      if (target !== index) setIndex(target)
+    }
+    setTimeout(() => {
+      vibrate([25, 30, 45])
+      foe.animate(
+        [
+          { transform: 'none' },
+          { transform: 'translateY(-6px) scale(1.04)', filter: 'brightness(1.35) sepia(.5)', offset: 0.25 },
+          { transform: 'translateX(-6px) rotate(-1.5deg)', offset: 0.55 },
+          { transform: 'none' },
+        ],
+        { duration: 420, easing: 'ease-out' },
+      )
+    }, 380)
+  }
   const nextOpen = (from: number) => {
     const after = steps.findIndex((s, i) => i > from && !stepDone(s, workout))
     return after !== -1 ? after : Math.min(from + 1, steps.length - 1)
@@ -201,7 +238,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
     const finished = seen.current.key === key && done && !seen.current.done
     seen.current = { key, done }
     if (!finished || finishing.current || index >= steps.length - 1) return
-    const t = setTimeout(() => go(nextOpen(index), -1), 550)
+    const t = setTimeout(() => attack(nextOpen(index)), 450)
     return () => clearTimeout(t)
     // go and nextOpen read the latest workout; the trigger is the card turning done.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -232,7 +269,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
     }
     const target = nextOpen(index)
     setRestEnd(null)
-    if (!pending.length) { go(target, -1); return }
+    if (!pending.length) { attack(target); return }
     finishing.current = true
     let sets = { ...workout.sets }
     pending.forEach(([e, k], i) => {
@@ -246,7 +283,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
     })
     setTimeout(() => {
       finishing.current = false
-      go(target, -1)
+      attack(target)
     }, 120 + pending.length * 190 + 380)
   }
 
