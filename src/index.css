@@ -1465,3 +1465,25 @@ html:has(.app.in-mode), body:has(.app.in-mode) { background: var(--bg); }
 /* Always a clear gap between the sets and the Fait button; the art gives up the room. */
 .cardv .cv-sets + .cv-done, .cardv .cv-done { margin-top: max(3cqh, 12px); }
 .cardv .cv-art { min-height: 12cqh; }
+
+/* ════ Session header, take N: a boss bar ════ */
+.boss-bar { --c: var(--C); flex: none; position: relative; display: flex; flex-direction: column; gap: 7px; padding: 4px 2px 0; }
+.bb-top { position: relative; display: flex; align-items: center; gap: 12px; }
+.bb-portrait { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: var(--grain), radial-gradient(circle at 50% 40%, var(--paper-hi), color-mix(in srgb, var(--c) 30%, var(--surface-2))); box-shadow: 0 0 0 1.5px var(--ink), inset 0 0 0 3px var(--paper-hi), 0 3px 8px var(--shadow); overflow: hidden; }
+.bb-portrait .glyph { width: 36px; height: 36px; --glyph: color-mix(in srgb, var(--c) 70%, var(--paper-hi)); }
+.bb-portrait img { width: 100%; height: 100%; object-fit: cover; }
+.boss-bar.ko .bb-portrait { filter: grayscale(1); opacity: .7; }
+.bb-names { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.bb-names small { font-size: .66rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bb-names b { font-family: var(--display); font-weight: 400; font-size: 1.35rem; line-height: 1.1; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bb-hp { flex: none; display: flex; align-items: baseline; font-family: 'Oswald', sans-serif; color: var(--ink-2); }
+.bb-hp b { font-weight: 700; font-size: 1.9rem; line-height: 1; color: #a83a22; }
+.bb-hp small { font-size: .85rem; margin-left: 1px; }
+.boss-bar.ko .bb-hp { font-weight: 700; font-size: 1.3rem; color: var(--R); letter-spacing: .06em; }
+.bb-hit { position: absolute; right: 10px; top: -6px; font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 1.5rem; color: #a83a22; text-shadow: 0 1px 0 var(--paper-hi); pointer-events: none; animation: hit-float .9s ease-out forwards; }
+.bb-bar { position: relative; height: 14px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 80%, transparent); box-shadow: 0 0 0 1.5px var(--ink), inset 0 2px 3px rgba(0, 0, 0, .35); overflow: hidden; }
+.bb-ghost, .bb-fill { position: absolute; left: 0; top: 0; bottom: 0; }
+.bb-ghost { background: linear-gradient(180deg, #f3d891, #c9952f); transition: width .6s cubic-bezier(.4, 0, .2, 1) .45s; }
+.bb-fill { background: linear-gradient(180deg, #d4735a, #a83a22 55%, #7c2a19); transition: width .25s ease-out; }
+.bb-tick { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: color-mix(in srgb, var(--paper-hi) 85%, transparent); box-shadow: 0 0 0 .5px var(--ink); }
+.bb-taunt { margin: 0; font-size: .8rem; font-style: italic; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

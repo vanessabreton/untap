@@ -3,7 +3,7 @@ import { Art } from '../components/Art'
 import { Glyph } from '../components/Glyph'
 import { bossFor, minionFor } from '../lib/cards'
 import { suggestedFor } from '../lib/character'
-import { duel, setsDone, workoutDamage, workoutId } from '../lib/combat'
+import { duel, SET_HIT, setsDone, workoutDamage, workoutId } from '../lib/combat'
 import { addDays, formatLong, formatNumber, monthKey, weekStart } from '../lib/dates'
 import { saveWorkout } from '../lib/db'
 import { bossState, sessionDaysInWeek, WEEKLY_AIM, WEEKLY_GOAL, XP } from '../lib/game'
@@ -74,35 +74,6 @@ const headTaunt = (left: number, hp: number) => {
   return 'Elle chancelle, encore un effort !'
 }
 
-// HP as a ring of segments around the portrait, one per card of the session.
-function HpRing({ segments, fraction }: { segments: number; fraction: number }) {
-  const r = 46
-  const gap = segments > 1 ? 4 : 0
-  const step = 360 / segments
-  const arc = (from: number, to: number) => {
-    const p = (a: number) => [50 + r * Math.sin((a * Math.PI) / 180), 50 - r * Math.cos((a * Math.PI) / 180)]
-    const [x1, y1] = p(from)
-    const [x2, y2] = p(to)
-    return `M ${x1} ${y1} A ${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${x2} ${y2}`
-  }
-  const lit = fraction * segments
-  return (
-    <svg className="dh-ring" viewBox="0 0 100 100" aria-hidden="true">
-      {Array.from({ length: segments }, (_, i) => {
-        const from = i * step + gap / 2
-        const to = (i + 1) * step - gap / 2
-        const fill = Math.max(0, Math.min(1, lit - i))
-        return (
-          <g key={i}>
-            <path d={arc(from, to)} className="dh-ring-empty" />
-            {fill > 0 && <path d={arc(from, from + (to - from) * fill)} className="dh-ring-hp" />}
-          </g>
-        )
-      })}
-    </svg>
-  )
-}
-
 // Titles keep the exercise's name only; what follows the first comma is a cue shown inside the card.
 const shortEx = (e: Exercise) => e.name.split(',')[0].trim()
 const cueOf = (e: Exercise) => {
@@ -161,6 +132,18 @@ export function Duel({ data, date, initialType, onExit }: Props) {
   const [tipFor, setTipFor] = useState('')
   if (step && tipFor !== `${type}:${step.key}`) { setTipFor(`${type}:${step.key}`); setTipOpen(false) }
   const phaseSteps = step ? steps.filter((s) => s.group === step.group) : []
+  const phaseLabel = isRun ? 'la course' : step ? shortGroup(step.group).toLowerCase() : ''
+  // Phase boundaries on the HP bar: the bar empties from the right, warm-up first.
+  const phaseTicks = (() => {
+    if (isRun || !fight.hp) return []
+    const byGroup = new Map<string, number>()
+    for (const e of exercisesFor(type, date)) if (!e.optional) byGroup.set(e.group, (byGroup.get(e.group) ?? 0) + e.sets * SET_HIT[e.phase])
+    const ticks: number[] = []
+    let cum = 0
+    const sizes = [...byGroup.values()]
+    sizes.slice(0, -1).forEach((n) => { cum += n; ticks.push(1 - cum / fight.hp) })
+    return ticks.filter((t) => t > 0.02 && t < 0.98)
+  })()
   const phasePos = step ? phaseSteps.indexOf(step) + 1 : 0
   const phaseCount = phaseSteps.length
   const weekCount = sessionDaysInWeek(data.days, weekStart(date))
@@ -387,21 +370,24 @@ export function Duel({ data, date, initialType, onExit }: Props) {
 
   return (
     <div className="screen session">
-      <header className={`duel-head color-${opponent.color}${fight.ko ? ' ko' : ''}`}>
-        <div ref={foeRef} className="dh-medallion">
-          <HpRing segments={Math.max(1, isRun ? 6 : steps.length)} fraction={fight.hp ? hpLeft / fight.hp : 0} />
-          <div className="dh-portrait"><Art id={opponent.name} icon={opponent.art} /></div>
-          {fight.ko && <span className="dh-ko" aria-hidden="true">K.O.</span>}
-          {hits.map((h) => <span key={h.id} className="sess-hit" aria-hidden="true">−{formatNumber(h.amount)}</span>)}
+      <header className={`boss-bar color-${opponent.color}${fight.ko ? ' ko' : ''}`}>
+        <div className="bb-top">
+          <span ref={foeRef} className="bb-portrait"><Art id={opponent.name} icon={opponent.art} /></span>
+          <span className="bb-names">
+            <small>{routine.short}{phaseLabel ? ` · ${phaseLabel}` : ''}</small>
+            <b>{opponent.name}</b>
+          </span>
+          <span className="bb-hp" aria-label={`${formatNumber(hpLeft)} points de vie sur ${formatNumber(fight.hp)}`}>
+            {fight.ko ? 'K.O.' : <><b>{formatNumber(hpLeft)}</b><small>/{formatNumber(fight.hp)}</small></>}
+          </span>
+          {hits.map((h) => <span key={h.id} className="bb-hit" aria-hidden="true">−{formatNumber(h.amount)}</span>)}
         </div>
-        <div className="dh-text">
-          <p className="dh-kicker">{routine.name}</p>
-          <h1 className="dh-name">{opponent.name}</h1>
-          <p className="dh-line" aria-label={`${formatNumber(hpLeft)} points de vie sur ${formatNumber(fight.hp)}`}>
-            {fight.ko ? <b>Hors de combat</b> : <><b>{formatNumber(hpLeft)}</b><span> / {formatNumber(fight.hp)} PV</span></>}
-          </p>
-          {!fight.ko && <p className="dh-taunt">{fight.dealt === 0 ? opponent.flavor : headTaunt(hpLeft, fight.hp)}</p>}
+        <div className="bb-bar" aria-hidden="true">
+          <span className="bb-ghost" style={{ width: `${fight.hp ? (hpLeft / fight.hp) * 100 : 0}%` }} />
+          <span className="bb-fill" style={{ width: `${fight.hp ? (hpLeft / fight.hp) * 100 : 0}%` }} />
+          {phaseTicks.map((t) => <i key={t} className="bb-tick" style={{ left: `${t * 100}%` }} />)}
         </div>
+        <p className="bb-taunt">{fight.ko ? 'Hors de combat.' : fight.dealt === 0 ? opponent.flavor : headTaunt(hpLeft, fight.hp)}</p>
       </header>
 
       {overview ? null : isRun ? (
