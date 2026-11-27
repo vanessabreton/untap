@@ -45,12 +45,21 @@ def silhouette(alpha):
     inside = pad.crop((1, 1, w + 1, h + 1)).point(lambda v: 0 if v == 128 else 255)
     inside = inside.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(1.2))
     coverage = sum(1 for v in inside.getdata() if v > 128) / (w * h)
-    return inside if 0.06 < coverage < 0.92 else None
+    # A wash that fills most of the frame means the subject sits in a scene: ink only.
+    return inside if 0.06 < coverage < 0.6 else None
 
 def process(src, crop):
-    im = Image.open(src).convert('L')
+    im = Image.open(src)
+    if im.mode in ('RGBA', 'LA', 'P'):
+        # Transparent backgrounds become paper before reading the ink.
+        im = im.convert('RGBA')
+        paper = Image.new('RGBA', im.size, (255, 255, 255, 255))
+        im = Image.alpha_composite(paper, im)
+    im = im.convert('L')
     if crop:
         im = im.crop(tuple(crop))
+    if max(im.size) > 1400:
+        im.thumbnail((1400, 1400), Image.LANCZOS)
     im = ImageOps.autocontrast(im, cutoff=1)
     alpha = ink_alpha(im)
     # Drop specks and scan noise.
@@ -65,6 +74,17 @@ def process(src, crop):
     ink.putalpha(alpha)
     return ink, silhouette(alpha)
 
+# Decor pieces that stand in for an emoji in the UI, and the ones drawn as plain ink (no colour wash).
+DECOR_KEYS = {'sunrise': '🌅', 'chest': '🎁', 'book': '🃏', 'quill': 'quill', 'hourglass': '⏳'}
+PLAIN = {'manicule', 'fleuron', 'corner', 'alembic', 'sunrise', 'book', 'quill', 'hourglass', 'seal'}
+SKIP = {
+    # Decor too weak or unused (the wax seal also shares its slug with the seal creature).
+    'laurel', 'swords', 'scales', 'flame', 'shield', 'mountains', 'dog', 'bed', 'cauldron', 'dumbbell-or-weights',
+    # Creatures without a clean isolated subject: they keep their icon.
+    'wisp', 'gargoyle', 'fairy', 'polar-bear', 'ghost', 'kraken',
+}
+SKIP_DECOR = {'seal'}
+
 entries, credits = {}, []
 for path in sorted(glob.glob('art-src/*/sources.json')):
     folder = os.path.dirname(path)
@@ -75,9 +95,12 @@ for path in sorted(glob.glob('art-src/*/sources.json')):
         if not os.path.exists(src):
             print('missing file', src); continue
         slug = e['slug']
+        if slug in SKIP or (slug in SKIP_DECOR and 'decor' in folder):
+            continue
+        e.setdefault('key', DECOR_KEYS.get(slug))
         ink, fill = process(src, e.get('crop'))
         ink.save(f'public/art/{slug}.webp', 'WEBP', quality=82, method=6)
-        has_fill = fill is not None
+        has_fill = fill is not None and slug not in PLAIN
         if has_fill:
             mask = Image.new('RGBA', fill.size, (0, 0, 0, 0)); mask.putalpha(fill)
             mask.save(f'public/art/{slug}-fill.webp', 'WEBP', quality=70, method=6)

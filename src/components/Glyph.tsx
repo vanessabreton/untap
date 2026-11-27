@@ -9,8 +9,11 @@ interface Props {
 // Engraved-style illustration: a tinted silhouette with an ink outline and hatched shading.
 // Falls back to the raw emoji when no illustration is mapped.
 // Public-domain engraving when one is available: ink lines over a colour wash shaped like the subject.
+// Engravings only read at illustration size; small icons keep the crisp silhouettes.
+const ILLUSTRATION = /\b(fight-art|arena-art|boss-art|army-art|booster-pack|victory-creature|card-art|sheet-portrait|manicule|fleuron|lab)\b/
+
 export function Glyph({ art, className = '' }: Props) {
-  const engraving = ART[art]
+  const engraving = ILLUSTRATION.test(className) || !ICONS[art] ? ART[art] : undefined
   if (engraving) {
     const src = `${import.meta.env.BASE_URL}art/${engraving.slug}`
     return (

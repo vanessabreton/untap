@@ -283,7 +283,7 @@ export const CARDIO_OPTIONS: Record<Location, string> = {
 export const DEFAULT_CARDIO_MINUTES = 30
 export const CARDIO_PER_MINUTE = 0.2
 
-export const BLOC2_START = '2026-11-30'
+export const BLOC2_START = '2026-11-27'
 
 // Bloc 1 had fixed weekdays (Sunday is rest, or ski).
 const SCHEDULE: (RoutineId | null)[] = ['jambesA', 'hautA', 'flow', 'jambesB', 'hautB', 'cardio', null]

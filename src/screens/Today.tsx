@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { db, emptyDay, updateDay } from '../lib/db'
-import { addDays, damageLabel, daysBetween, formatLong, formatNumber, formatWeight, monthKey, todayISO, weekStart } from '../lib/dates'
+import { addDays, damageLabel, daysBetween, formatLong, formatNumber, monthKey, todayISO, weekStart } from '../lib/dates'
 import {
   bossDamage,
   dayXp,
@@ -29,8 +29,8 @@ import { BACKS, conditionsFor, ENERGIES, MOODS, suggestedFor, type Condition } f
 import { duel, workoutStarted } from '../lib/combat'
 import { MORNING_ROUTINE, ROUTINES, type RoutineId } from '../lib/program'
 import type { Checkin, DayLog, GameData, SessionType } from '../lib/types'
-import { cycleInfo } from '../lib/weight'
 import { Glyph } from '../components/Glyph'
+import { ART } from '../lib/art.generated'
 
 const OTHER_ACTIVITIES: { id: SessionType; label: string }[] = [
   { id: 'ski', label: 'Ski' },
@@ -83,7 +83,6 @@ export function Today({ data, date, setDate, go }: Props) {
     ? prevWs
     : weekendReached && weekCount < WEEKLY_GOAL && !isMulliganed(ws) ? ws : null
 
-  const cycle = cycleInfo(data.days, date)
   const reanimated = reanimateDates(data.days).has(date)
   const lastActive = lastActiveBefore(data.days, date)
   const gap = lastActive ? daysBetween(lastActive, date) - 1 : 0
@@ -101,12 +100,12 @@ export function Today({ data, date, setDate, go }: Props) {
   return (
     <div className="screen">
       <nav className="day-nav">
-        <button className="icon-btn day-arrow" aria-label="Jour précédent" onClick={() => setDate(addDays(date, -1))}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg></button>
+        <button className="icon-btn day-arrow" aria-label="Jour précédent" onClick={() => setDate(addDays(date, -1))}>{ART.manicule ? <Glyph art="manicule" className="manicule manicule-prev" /> : <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>}</button>
         <div>
           <p className="eyebrow">{date === today ? 'Ton tour' : date === addDays(today, -1) ? 'Hier' : 'Tour passé'}</p>
           <h1>{formatLong(date)}</h1>
         </div>
-        <button className="icon-btn day-arrow" aria-label="Jour suivant" disabled={date >= today} onClick={() => setDate(addDays(date, 1))}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg></button>
+        <button className="icon-btn day-arrow" aria-label="Jour suivant" disabled={date >= today} onClick={() => setDate(addDays(date, 1))}>{ART.manicule ? <Glyph art="manicule" className="manicule" /> : <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>}</button>
       </nav>
 
       {reanimated && (
@@ -167,6 +166,11 @@ export function Today({ data, date, setDate, go }: Props) {
         )}
         <FightCard data={data} date={date} type={suggestion.type} onOpen={() => go('duel')} />
         <div className="other-activities">
+          {suggestion.type !== 'cardio' && (
+            <button className="chip small" aria-pressed={day.sessions.includes('cardio')} onClick={() => go('duel', 'cardio')}>
+              Course facile ›
+            </button>
+          )}
           {OTHER_ACTIVITIES.map((s) => (
             <button key={s.id} className="chip small" aria-pressed={day.sessions.includes(s.id)} onClick={() => toggleSession(s.id)}>
               {s.label}
@@ -205,19 +209,27 @@ export function Today({ data, date, setDate, go }: Props) {
         <small>Niveau {level.level + 1} dans {level.needed - level.into} XP : un booster{nextGivesMulligan ? ' et un mulligan en réserve' : ''}</small>
       </p>
 
-      <section className="panel panel-quiet">
-        <h2><Glyph art="measure" className="h2-glyph" /> Pesée <small>facultative · pour ta fiche, hors du jeu</small></h2>
-        <WeightInput key={date} initial={day.weight} onSave={(weight) => save({ weight })} />
-        {cycle && <p className="cycle-day">Jour {cycle.day} du cycle</p>}
-      </section>
+      {ART.alembic && (
+        <div className="tailpiece" aria-hidden="true">
+          {ART.fleuron && <Glyph art="fleuron" className="fleuron" />}
+          <Glyph art="alembic" className="lab" />
+        </div>
+      )}
+
     </div>
   )
 }
 
-function CheckinPanel({ day, conditions, onSave }: { day: DayLog; conditions: Condition[]; onSave: (patch: Partial<Checkin>) => void }) {
+const isComplete = (c: Checkin) => c.mood != null && c.energy != null && c.back != null
+
+function CheckinPanel({ day, conditions, onSave: save }: { day: DayLog; conditions: Condition[]; onSave: (patch: Partial<Checkin>) => void }) {
   const c = day.checkin ?? {}
-  const complete = c.mood != null && c.energy != null && c.back != null
-  const [open, setOpen] = useState(!complete)
+  const [open, setOpen] = useState(!isComplete(c))
+  // The panel folds itself away once the third answer is in.
+  const onSave = (patch: Partial<Checkin>) => {
+    save(patch)
+    if (!isComplete(c) && isComplete({ ...c, ...patch })) setTimeout(() => setOpen(false), 450)
+  }
   const summary = [
     c.mood != null && `Humeur ${MOODS[c.mood - 1].toLowerCase()}`,
     c.energy != null && `énergie ${ENERGIES[c.energy - 1].toLowerCase()}`,
@@ -252,7 +264,6 @@ function CheckinPanel({ day, conditions, onSave }: { day: DayLog; conditions: Co
               ))}
             </div>
           </div>
-          {complete && <button className="ghost-btn small checkin-done" onClick={() => setOpen(false)}>C'est noté</button>}
         </>
       ) : (
         <button className="checkin-summary" onClick={() => setOpen(true)}>
@@ -260,33 +271,12 @@ function CheckinPanel({ day, conditions, onSave }: { day: DayLog; conditions: Co
           <small>modifier</small>
         </button>
       )}
-      {conditions.length > 0 && (
+      {!open && conditions.length > 0 && (
         <p className="conditions">
           {conditions.map((k) => <span key={k.id} className={`condition condition-${k.id}`}>{k.label}</span>)}
         </p>
       )}
     </section>
-  )
-}
-
-function WeightInput({ initial, onSave }: { initial?: number; onSave: (w: number | undefined) => void }) {
-  const [value, setValue] = useState(initial != null ? formatWeight(initial) : '')
-  const commit = () => {
-    const parsed = Number.parseFloat(value.replace(',', '.'))
-    onSave(Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed * 10) / 10 : undefined)
-  }
-  return (
-    <form className="weight" onSubmit={(e) => { e.preventDefault(); commit(); (document.activeElement as HTMLElement)?.blur() }}>
-      <input
-        inputMode="decimal"
-        placeholder="lb"
-        aria-label="Poids en livres"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={commit}
-      />
-      <span>lb</span>
-    </form>
   )
 }
 

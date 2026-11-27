@@ -508,3 +508,67 @@ main { padding-top: 22px; }
 .hero-quiet .hero-value { font-size: 2rem; }
 .equipment { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: .9rem; display: grid; gap: 3px; }
 .equipment li::marker { content: '❧  '; color: var(--line); }
+
+/* ── Check-in, take two: an old form filled in ink ── */
+.checkin-row { gap: 4px; padding: 6px 0; border-bottom: 1px dashed color-mix(in srgb, var(--line) 40%, transparent); }
+.checkin-row:last-of-type { border-bottom: 0; }
+.checkin-choices { gap: 0; }
+.checkin-choices button { position: relative; padding: 9px 2px; border: 0; border-radius: 0; background: none; color: var(--ink-2); font-size: .9rem; }
+.checkin-choices button + button::before { content: ''; position: absolute; left: 0; top: 30%; bottom: 30%; width: 1px; background: color-mix(in srgb, var(--line) 40%, transparent); }
+.checkin-choices button[aria-pressed='true'] { background: none; border: 0; color: var(--ink); font-weight: 600; }
+.checkin-choices button[aria-pressed='true']::after { content: ''; position: absolute; inset: 3px 2px; border: 1.5px solid var(--ink-2); border-radius: 50% / 55%; transform: rotate(-3deg); animation: ink-in .25s ease-out; }
+.checkin-choices.five button { font-size: .82rem; }
+.energy { gap: 2px; }
+.energy button { width: 36px; height: 36px; border: 0; border-radius: 0; background: none; display: grid; place-items: center; }
+.energy button::before { content: ''; width: 15px; height: 15px; transform: rotate(45deg); border: 1.5px solid var(--line); transition: background .15s; }
+.energy button.lit { background: none; }
+.energy button.lit::before { background: var(--gold); border-color: #5a3a0c; }
+.checkin-choices button:focus-visible, .energy button:focus-visible { outline-offset: -2px; }
+.checkin-summary { border-style: solid; border-color: color-mix(in srgb, var(--line) 45%, transparent); background: color-mix(in srgb, var(--paper-hi) 50%, transparent); }
+@keyframes ink-in { from { opacity: 0; transform: rotate(-3deg) scale(1.15); } }
+
+/* ── Weigh-in, now on the sheet ── */
+.weigh-in { display: flex; flex-direction: column; gap: 4px; }
+
+/* ── Victory: the creature falls, the seal comes down ── */
+.victory-backdrop { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; background: rgba(40, 28, 16, .45); animation: fade-in .2s ease-out; }
+.victory-sheet { width: min(520px, 100%); padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); animation: rise .35s cubic-bezier(.2, .8, .3, 1); }
+.victory-card { --c: var(--C); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 16px 16px; text-align: center; border: 1px solid var(--line); border-radius: var(--radius); background: var(--grain), radial-gradient(circle at 50% 22%, color-mix(in srgb, var(--c) 25%, var(--surface)), var(--surface) 65%); box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px color-mix(in srgb, var(--line) 55%, transparent), 0 10px 30px rgba(40, 28, 16, .35); }
+.victory-art { position: relative; width: 132px; height: 120px; display: grid; place-items: center; }
+.victory-creature { width: 104px; height: 104px; --glyph: color-mix(in srgb, var(--c) 70%, var(--paper-hi)); filter: grayscale(.85); transform: rotate(-8deg); opacity: .75; }
+.victory-stamp { position: absolute; left: 50%; top: 50%; padding: 4px 12px; font-family: var(--display); font-size: 1.5rem; letter-spacing: .12em; text-transform: uppercase; color: var(--R); border: 3px double var(--R); border-radius: 6px; background: color-mix(in srgb, var(--surface) 55%, transparent); transform: translate(-50%, -50%) rotate(-14deg); mix-blend-mode: multiply; animation: stamp .45s .2s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.victory-title { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.45rem; color: var(--ink); text-wrap: balance; }
+.victory-card .eyebrow { margin: 4px 0 0; }
+.victory-gains { list-style: none; margin: 6px 0 4px; padding: 0; width: 100%; display: grid; gap: 0; }
+.victory-gains li { display: grid; grid-template-columns: 96px 1fr; align-items: baseline; gap: 10px; padding: 7px 4px; border-top: 1px solid color-mix(in srgb, var(--line) 35%, transparent); text-align: left; animation: fade-in .3s backwards; }
+.victory-gains li:nth-child(1) { animation-delay: .45s; } .victory-gains li:nth-child(2) { animation-delay: .6s; } .victory-gains li:nth-child(3) { animation-delay: .75s; }
+.victory-gains strong { font-family: var(--display); font-weight: 400; font-size: 1.3rem; color: var(--ink); text-align: right; }
+.victory-gains small { color: var(--ink-2); font-size: .88rem; }
+.victory-actions { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 6px; }
+.victory-actions .primary-btn { width: 100%; }
+.screen > .victory-card { margin-top: 6px; }
+@keyframes stamp { from { opacity: 0; transform: translate(-50%, -50%) rotate(-14deg) scale(2.4); } }
+@keyframes rise { from { transform: translateY(40px); opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+.victory-sub { margin: 0; color: var(--ink-2); font-style: italic; }
+
+/* ── Public-domain ornaments ── */
+.day-arrow { border: 0; width: 48px; }
+.manicule { width: 40px; height: 26px; }
+.manicule-prev { transform: scaleX(-1); }
+.day-arrow:disabled .manicule { opacity: .35; }
+.tailpiece { display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 18px 0 0; }
+.fleuron { width: 180px; height: 20px; opacity: .8; }
+.lab { width: 210px; height: 210px; opacity: .3; filter: sepia(.3); }
+.victory-card { position: relative; }
+.corner { position: absolute; width: 34px; height: 34px; background: no-repeat center / contain; opacity: .55; pointer-events: none; }
+.corner-tl { top: 8px; left: 8px; }
+.corner-tr { top: 8px; right: 8px; transform: scaleX(-1); }
+.corner-bl { bottom: 8px; left: 8px; transform: scaleY(-1); }
+.corner-br { bottom: 8px; right: 8px; transform: scale(-1, -1); }
+.engraving img, .engraving-fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+.engraving img { object-fit: contain; }
+.mtg-art .card-art { width: 70%; height: 70%; --glyph: color-mix(in srgb, var(--c) 80%, var(--paper-hi)); }
+.army-art { width: 40px; height: 40px; }
+.manicule { width: 44px; height: 28px; }
+.lab { width: 170px; height: 170px; }

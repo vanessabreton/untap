@@ -3,6 +3,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { Glyph, GlyphDefs } from './components/Glyph'
 import { loadAll } from './lib/db'
 import { todayISO } from './lib/dates'
+import type { RoutineId } from './lib/program'
 import { levelFromXp, totalXp } from './lib/game'
 import { Binder } from './screens/Binder'
 import { Boss } from './screens/Boss'
@@ -13,7 +14,7 @@ import { Today } from './screens/Today'
 export type Tab = 'today' | 'character' | 'binder'
 // Combat and the boss are modes opened from the Tour screen, not destinations of their own.
 export type Mode = 'duel' | 'boss'
-export type Go = (to: Tab | Mode) => void
+export type Go = (to: Tab | Mode, routine?: RoutineId) => void
 
 const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: 'today', icon: '↻', label: 'Tour' },
@@ -28,13 +29,22 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('today')
   const [mode, setMode] = useState<Mode | null>(null)
   const [date, setDate] = useState(todayISO)
+  const [routine, setRoutine] = useState<RoutineId>()
 
   useEffect(() => { window.scrollTo(0, 0) }, [tab, mode])
 
   if (!data) return null
 
   const level = levelFromXp(totalXp(data.days))
-  const go: Go = (to) => (to === 'duel' || to === 'boss' ? setMode(to) : (setMode(null), setTab(to)))
+  const go: Go = (to, type) => {
+    if (to === 'duel' || to === 'boss') {
+      setRoutine(type)
+      setMode(to)
+    } else {
+      setMode(null)
+      setTab(to)
+    }
+  }
 
   return (
     <div className={`app${mode ? ' in-mode' : ''}`}>
@@ -68,7 +78,7 @@ export default function App() {
       )}
 
       <main>
-        {mode === 'duel' && <Duel key={date} data={data} date={date} />}
+        {mode === 'duel' && <Duel key={`${date}:${routine ?? ''}`} data={data} date={date} initialType={routine} onExit={() => setMode(null)} />}
         {mode === 'boss' && <Boss data={data} />}
         {!mode && tab === 'today' && <Today data={data} date={date} setDate={setDate} go={go} />}
         {!mode && tab === 'character' && <Character data={data} />}

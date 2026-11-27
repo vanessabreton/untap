@@ -41,7 +41,7 @@ export function Trend({ data, embedded = false }: { data: GameData; embedded?: b
       )}
 
       {current == null ? (
-        <section className="panel"><p className="empty">Aucune pesée pour l'instant. Elle se note au bas de Tour, si tu en as envie.</p></section>
+        <section className="panel"><p className="empty">Aucune pesée pour l'instant. Elle se note dans ta fiche, si tu en as envie.</p></section>
       ) : (
         <>
           <section className="hero hero-quiet">

@@ -198,7 +198,7 @@ describe('bloc 2 queue', () => {
 
   it('keeps the fixed weekdays before bloc 2', () => {
     expect(plannedFor('2026-11-23', [])).toBe('jambesA')
-    expect(plannedFor('2026-11-29', [])).toBe(null)
+    expect(plannedFor('2026-11-22', [])).toBe(null)
   })
 
   it('starts with full A, then alternates whatever the weekday', () => {

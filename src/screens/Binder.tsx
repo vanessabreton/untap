@@ -150,7 +150,7 @@ export function Binder({ data }: { data: GameData }) {
         </div>
       </section>
 
-      <p className="credit">Illustrations : <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a>, licence CC BY 3.0</p>
+      <p className="credit">Gravures anciennes du domaine public, via <a href="https://commons.wikimedia.org" target="_blank" rel="noreferrer">Wikimedia Commons</a> (sources dans art/CREDITS.json) · icônes : <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a>, licence CC BY 3.0</p>
     </div>
   )
 }

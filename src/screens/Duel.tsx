@@ -1,12 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { bossFor, minionFor } from '../lib/cards'
-import { CRIT_HIT, crits, duel, previous, setsDone, workoutDamage, workoutId } from '../lib/combat'
+import { crits, duel, setsDone, workoutDamage, workoutId } from '../lib/combat'
 import { saveWorkout } from '../lib/db'
-import { formatLong, formatNumber, monthKey } from '../lib/dates'
+import { damageLabel, formatLong, formatNumber, monthKey, weekStart } from '../lib/dates'
+import { bossState, sessionDaysInWeek, WEEKLY_AIM, WEEKLY_GOAL, XP } from '../lib/game'
 import {
   CARDIO_OPTIONS,
-  DEFAULT_CARDIO_MINUTES,
-  LOAD_STEPS,
   RAMP_RULE,
   exercisesFor,
   rampFor,
@@ -17,28 +16,28 @@ import {
 } from '../lib/program'
 import type { GameData, Workout } from '../lib/types'
 import { Glyph } from '../components/Glyph'
+import { ART } from '../lib/art.generated'
 import { suggestedFor } from '../lib/character'
-
-const LOAD_UNIT = { haltère: 'lb / haltère', total: 'lb', tut: 'lb (TUT)' }
 
 interface Props {
   data: GameData
   date: string
+  initialType?: RoutineId
+  onExit: () => void
 }
 
-export function Duel({ data, date }: Props) {
+export function Duel({ data, date, initialType, onExit }: Props) {
   const planned = suggestedFor(date, data).type
   const [type, setType] = useState<RoutineId>(() =>
-    data.workouts.filter((w) => w.date === date).at(-1)?.type ?? planned ?? 'minimum',
+    initialType ?? data.workouts.filter((w) => w.date === date).at(-1)?.type ?? planned ?? 'minimum',
   )
   // The suggested session leads the picker; the others stay one tap away.
   const choices = [...routinesFor(date)].sort((a, b) => Number(b === planned) - Number(a === planned))
-  const lastLocation = [...data.workouts].sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.location ?? 'mtl'
   const workout: Workout = data.workouts.find((w) => w.id === workoutId(date, type)) ?? {
     id: workoutId(date, type),
     date,
     type,
-    location: lastLocation,
+    location: 'mtl',
     sets: {},
     loads: {},
     rir: {},
@@ -52,6 +51,18 @@ export function Duel({ data, date }: Props) {
   const damage = workoutDamage(workout, data.workouts)
   const critIds = new Set(crits(workout, data.workouts).map((e) => e.id))
   const hpLeft = Math.max(0, fight.hp - fight.dealt)
+  // The victory moment shows when the creature falls during this visit, not when reopening a finished fight.
+  const [celebrate, setCelebrate] = useState(false)
+  const wasKo = useRef(fight.ko)
+  useEffect(() => {
+    if (fight.ko && !wasKo.current) {
+      setCelebrate(true)
+      try { navigator.vibrate?.([30, 50, 80]) } catch { /* no vibration */ }
+    }
+    wasKo.current = fight.ko
+  }, [fight.ko])
+  const weekCount = sessionDaysInWeek(data.days, weekStart(date))
+  const bossNow = bossState(data.days, monthKey(date), data.workouts)
   const ramp = rampFor(date)
   const groups = exercisesFor(type, date).reduce<{ name: string; items: Exercise[] }[]>((acc, e) => {
     const last = acc.at(-1)
@@ -100,19 +111,12 @@ export function Duel({ data, date }: Props) {
 
       <p className="routine-meta">{routine.name} · {routine.minutes}</p>
 
-      {type !== 'flow' && (
-        <div className="segmented" role="group" aria-label="Lieu">
-          <button aria-pressed={workout.location === 'mtl'} onClick={() => save({ location: 'mtl' })}>Montréal</button>
-          <button aria-pressed={workout.location === 'chalet'} onClick={() => save({ location: 'chalet' })}>Chalet</button>
-        </div>
-      )}
 
       {type === 'cardio' && (
         <section className="panel">
           <p className="note">{CARDIO_OPTIONS[workout.location]}</p>
           <div className="run-fields">
             <NumberField key={`${workout.id}:min`} label="Durée" unit="min" initial={workout.minutes} onSave={(minutes) => save({ minutes })} />
-            <NumberField key={`${workout.id}:target`} label="Objectif" unit="min" initial={workout.target ?? DEFAULT_CARDIO_MINUTES} onSave={(target) => save({ target })} />
           </div>
         </section>
       )}
@@ -128,22 +132,8 @@ export function Duel({ data, date }: Props) {
               key={`${workout.id}:${e.id}`}
               exercise={e}
               workout={workout}
-              prev={previous(workout, e, data.workouts)}
               crit={critIds.has(e.id)}
               onSets={(values) => save({ sets: { ...workout.sets, [e.id]: values } })}
-              onFill={(values, load) => save({ sets: { ...workout.sets, [e.id]: values }, loads: load == null ? workout.loads : { ...workout.loads, [e.id]: load } })}
-              onLoad={(load) => {
-                const loads = { ...workout.loads }
-                if (load == null) delete loads[e.id]
-                else loads[e.id] = load
-                save({ loads })
-              }}
-              onRir={(rir) => {
-                const next = { ...workout.rir }
-                if (rir == null) delete next[e.id]
-                else next[e.id] = rir
-                save({ rir: next })
-              }}
             />
           ))}
         </section>
@@ -151,41 +141,104 @@ export function Duel({ data, date }: Props) {
 
       {routine.footer && <p className="note endnote">{routine.footer}</p>}
 
-      <p className="day-total">
-        {fight.ko ? 'Vaincue ! ' : ''}Ce combat blesse <Glyph art={boss.art} className="inline-glyph" /> {boss.name} de <strong>{formatNumber(damage.total, 2)}</strong> PV
-      </p>
+      {fight.ko ? (
+        <Victory
+          opponent={opponent}
+          bossName={boss.name}
+          bossArt={boss.art}
+          damage={damage.total}
+          bossHp={bossNow.hp}
+          bossDefeated={!!bossNow.defeatedOn}
+          weekCount={weekCount}
+          onExit={onExit}
+        />
+      ) : (
+        <p className="day-total">
+          Ce combat blesse <Glyph art={boss.art} className="inline-glyph" /> {boss.name} de <strong>{formatNumber(damage.total, 2)}</strong> PV
+        </p>
+      )}
+
+      {celebrate && (
+        <div className="victory-backdrop" role="dialog" aria-modal="true" aria-label="Victoire" onClick={() => setCelebrate(false)}>
+          <div className="victory-sheet" onClick={(e) => e.stopPropagation()}>
+            <Victory
+              opponent={opponent}
+              bossName={boss.name}
+              bossArt={boss.art}
+              damage={damage.total}
+              bossHp={bossNow.hp}
+              bossDefeated={!!bossNow.defeatedOn}
+              weekCount={weekCount}
+              onExit={onExit}
+              onStay={() => setCelebrate(false)}
+            />
+          </div>
+        </div>
+      )}
     </div>
+  )
+}
+
+interface VictoryProps {
+  opponent: { name: string; art: string; color: string }
+  bossName: string
+  bossArt: string
+  damage: number
+  bossHp: number
+  bossDefeated: boolean
+  weekCount: number
+  onExit: () => void
+  onStay?: () => void
+}
+
+function Victory({ opponent, bossName, bossArt, damage, bossHp, bossDefeated, weekCount, onExit, onStay }: VictoryProps) {
+  return (
+    <section className={`victory-card color-${opponent.color}`}>
+      {ART.corner && ['tl', 'tr', 'bl', 'br'].map((k) => <span key={k} className={`corner corner-${k}`} style={{ backgroundImage: `url(${import.meta.env.BASE_URL}art/corner.webp)` }} aria-hidden="true" />)}
+      <div className="victory-art">
+        <Glyph art={opponent.art} className="victory-creature" />
+        <span className="victory-stamp" aria-hidden="true">K.O.</span>
+      </div>
+      <p className="eyebrow">Combat terminé</p>
+      <h2 className="victory-title">Victoire !</h2>
+      <p className="victory-sub">{opponent.name} est hors de combat.</p>
+      <ul className="victory-gains">
+        <li><strong>+{XP.session} XP</strong><small>séance du jour</small></li>
+        <li><strong>{damageLabel(damage)}</strong><small>à <Glyph art={bossArt} className="inline-glyph" /> {bossName}{bossDefeated ? ', vaincu ✓' : `, reste ${formatNumber(bossHp, 2)} PV`}</small></li>
+        <li><strong>{weekCount} / {WEEKLY_AIM}</strong><small>{weekCount >= WEEKLY_GOAL ? 'semaine réussie ✓' : `séances cette semaine · réussie dès ${WEEKLY_GOAL}`}</small></li>
+      </ul>
+      <div className="victory-actions">
+        <button className="primary-btn" onClick={onExit}>Retour au tour</button>
+        {onStay && <button className="ghost-btn small" onClick={onStay}>Rester ici</button>}
+      </div>
+    </section>
   )
 }
 
 interface RowProps {
   exercise: Exercise
   workout: Workout
-  prev?: Workout
   crit: boolean
   onSets: (values: number[]) => void
-  onLoad: (load: number | undefined) => void
-  onFill: (values: number[], load?: number) => void
-  onRir: (rir: number | undefined) => void
 }
 
 const target = (e: Exercise) => {
   const unit = e.measure === 'sec' ? ' s' : ''
   const range = e.range ? (e.range[0] === e.range[1] ? `${e.range[0]}${unit}` : `${e.range[0]}-${e.range[1]}${unit}`) : e.detail
-  return `${e.sets} × ${range}${e.per ? ` / ${e.per}` : ''}`
+  return `${e.sets} × ${range}${e.per ? ` / ${e.per}` : ''}`
 }
 
-const nextStep = (load: number) => LOAD_STEPS.find((s) => s > load)
-
-function ExerciseRow({ exercise: e, workout, prev, crit, onSets, onLoad, onFill, onRir }: RowProps) {
+// Kept simple for now: one tap per set, no loads, reps or RIR to type. A ticked set stores the range floor.
+function ExerciseRow({ exercise: e, workout, crit, onSets }: RowProps) {
   const values = Array.from({ length: e.sets }, (_, i) => workout.sets[e.id]?.[i] ?? 0)
   const done = setsDone(workout, e)
   const complete = done >= e.sets
-  const setAt = (i: number, v: number) => onSets(values.map((x, j) => (j === i ? v : x)))
+  const mark = e.measure === 'tick' ? 1 : e.range?.[0] ?? 1
+  const setAt = (i: number, on: boolean) => onSets(values.map((x, j) => (j === i ? (on ? mark : 0) : x)))
 
-  if (e.measure === 'tick' && !e.load && e.sets === 1) {
+  if (e.measure === 'tick' && e.sets === 1) {
     return (
-      <button className={`tick-row${complete ? ' done' : ''}`} aria-pressed={complete} onClick={() => setAt(0, complete ? 0 : 1)}>
+      <button className={`tick-row${complete ? ' done' : ''}`} aria-pressed={complete} onClick={() => setAt(0, !complete)}>
         <span className="tick" aria-hidden="true">{complete ? '✓' : ''}</span>
         <span className="tick-name">{e.name}{e.optional && <small className="optional"> optionnel</small>}</span>
         {e.detail && <span className="tick-spec">{e.detail}</span>}
@@ -193,96 +246,25 @@ function ExerciseRow({ exercise: e, workout, prev, crit, onSets, onLoad, onFill,
     )
   }
 
-  const prevValues = prev?.sets[e.id] ?? []
-  const prevLoad = prev?.loads[e.id]
-  const topReached = !!e.range && e.measure === 'reps' && prevValues.length >= e.sets && prevValues.slice(0, e.sets).every((v) => v >= e.range![1])
-  const equipment = e.equipment?.[workout.location]
-  // Quick fill for sessions logged after the fact: the range floor, at last time's load (or the starting load),
-  // so it never beats a previous performance.
-  const fillAll = () =>
-    onFill(
-      values.map((v) => v || (e.measure === 'tick' ? 1 : e.range?.[0] ?? 1)),
-      e.load && workout.loads[e.id] == null ? prevLoad ?? e.start : undefined,
-    )
-  const rir = workout.rir[e.id]
-
   return (
     <article className={`exercise${complete ? ' done' : ''}${crit ? ' crit' : ''}`}>
       <header>
         <h3>{e.name}</h3>
         {e.superset && <span className="superset-tag">Superset {e.superset}</span>}
-        {crit && <span className="crit-tag">⚡ Critique +{CRIT_HIT}</span>}
       </header>
-      <p className="spec">
-        {target(e)}
-        {equipment && ` · ${equipment}`}
-        {prevLoad == null && (e.start ? ` · départ ${formatNumber(e.start)} lb` : e.startNote ? ` · ${e.startNote}` : '')}
-      </p>
+      <p className="spec">{target(e)}</p>
       {e.note && <p className="ex-note">{e.note}</p>}
-
       <div className="ex-controls">
         <div className="sets" role="group" aria-label={`Séries de ${e.name}`}>
-          {values.map((v, i) =>
-            e.measure === 'tick' ? (
-              <button key={i} className="set" aria-pressed={v > 0} aria-label={`Série ${i + 1}`} onClick={() => setAt(i, v > 0 ? 0 : 1)}>{i + 1}</button>
-            ) : (
-              <SetInput key={`${i}:${v}`} index={i} value={v} unit={e.measure === 'sec' ? 's' : 'reps'} placeholder={prevValues[i] || e.range?.[0]} onSave={(n) => setAt(i, n)} />
-            ),
-          )}
-        </div>
-        {e.load && (
-          <NumberField key={`load:${workout.loads[e.id] ?? ''}`} label={LOAD_UNIT[e.load]} unit="" compact initial={workout.loads[e.id]} placeholder={prevLoad != null ? formatNumber(prevLoad) : e.start ? formatNumber(e.start) : '0'} onSave={onLoad} />
-        )}
-      </div>
-
-      {!complete && (
-        <button className="ghost-btn small fill-all" onClick={fillAll}>
-          Tout fait
-          <small>{e.measure === 'tick' ? 'coche toutes les séries' : 'minimum de la fourchette · sans critique'}</small>
-        </button>
-      )}
-
-      {e.phase === 'main' && e.measure === 'reps' && (
-        <div className="rir" role="group" aria-label="Reps en réserve à la dernière série">
-          <span>RIR</span>
-          {[0, 1, 2, 3].map((n) => (
-            <button key={n} aria-pressed={rir === n} onClick={() => onRir(rir === n ? undefined : n)}>{n === 3 ? '3+' : n}</button>
+          {values.map((v, i) => (
+            <button key={i} className="set" aria-pressed={v > 0} aria-label={`Série ${i + 1}`} onClick={() => setAt(i, !(v > 0))}>{v > 0 ? '✓' : i + 1}</button>
           ))}
         </div>
-      )}
-      {rir === 0 && <p className="ex-warn">À l'échec : pas de critique. Vise 1 à 3 reps en réserve.</p>}
-
-      {prev && prevValues.some((v) => v > 0) && (
-        <p className="ex-prev">
-          Dernière fois : {e.measure === 'tick' ? `${prevValues.filter((v) => v > 0).length} séries` : prevValues.filter((v) => v > 0).join(', ') + (e.measure === 'sec' ? ' s' : ' reps')}
-          {prevLoad != null && ` à ${formatNumber(prevLoad)} lb`}
-          {topReached && prevLoad != null && nextStep(prevLoad) && <strong> · haut de la fourchette : palier suivant, {formatNumber(nextStep(prevLoad)!)} lb</strong>}
-        </p>
-      )}
+        {!complete && (
+          <button className="ghost-btn small" onClick={() => onSets(values.map(() => mark))}>Tout fait</button>
+        )}
+      </div>
     </article>
-  )
-}
-
-function SetInput({ index, value, unit, placeholder, onSave }: { index: number; value: number; unit: string; placeholder?: number; onSave: (n: number) => void }) {
-  const [text, setText] = useState(value > 0 ? String(value) : '')
-  const commit = () => {
-    const n = Number.parseInt(text, 10)
-    const next = Number.isFinite(n) && n > 0 ? n : 0
-    if (next !== value) onSave(next)
-  }
-  return (
-    <label className={`set-input${value > 0 ? ' filled' : ''}`}>
-      <input
-        inputMode="numeric"
-        aria-label={`Série ${index + 1}, ${unit}`}
-        value={text}
-        placeholder={placeholder != null ? String(placeholder) : '—'}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-      />
-      <small>{unit}</small>
-    </label>
   )
 }
 

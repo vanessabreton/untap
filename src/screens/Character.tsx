@@ -130,6 +130,10 @@ export function Character({ data }: { data: GameData }) {
 
       <section className="panel">
         <h2><Glyph art="measure" className="h2-glyph" /> Description physique <small>consignée, jamais notée</small></h2>
+        <div className="weigh-in">
+          <span className="checkin-label">Pesée du jour <small>facultative</small></span>
+          <WeightInput key={today} initial={day.weight} onSave={(weight) => updateDay(today, { weight })} />
+        </div>
         <dl className="sheet-facts">
           <div><dt>Poids (tendance)</dt><dd>{trend != null ? `${formatWeight(trend)} lb` : '·'}{trend != null && trendWeek != null && <small> {signed(trend - trendWeek)} en 7 jours</small>}</dd></div>
           <div><dt>Cycle</dt><dd>{cycle ? `jour ${cycle.day}` : '·'}</dd></div>
@@ -196,5 +200,26 @@ function MeasureInput({ label, initial, onSave }: { label: string; initial?: num
         <small>po</small>
       </span>
     </label>
+  )
+}
+
+function WeightInput({ initial, onSave }: { initial?: number; onSave: (w: number | undefined) => void }) {
+  const [value, setValue] = useState(initial != null ? formatWeight(initial) : '')
+  const commit = () => {
+    const parsed = Number.parseFloat(value.replace(',', '.'))
+    onSave(Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed * 10) / 10 : undefined)
+  }
+  return (
+    <form className="weight" onSubmit={(e) => { e.preventDefault(); commit(); (document.activeElement as HTMLElement)?.blur() }}>
+      <input
+        inputMode="decimal"
+        placeholder="lb"
+        aria-label="Poids en livres"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={commit}
+      />
+      <span>lb</span>
+    </form>
   )
 }
