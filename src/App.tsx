@@ -22,7 +22,7 @@ const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: 'binder', icon: '🃏', label: 'Classeur' },
 ]
 
-const MODE_TITLE: Record<Mode, string> = { duel: 'Combat', boss: 'Campagne du mois' }
+const MODE_TITLE: Record<Mode, string> = { duel: 'Séance', boss: 'Campagne du mois' }
 
 export default function App() {
   const data = useLiveQuery(loadAll)
