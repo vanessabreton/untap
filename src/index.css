@@ -1239,3 +1239,33 @@ html:has(.app.in-mode), body:has(.app.in-mode) { background: var(--bg); }
 .swipe-hand .sess-mini.next:hover, .swipe-hand .sess-mini.next:focus-visible { transform: rotate(11deg); }
 .session .swipe-deck { padding-bottom: 13%; }
 .swipe-stack { height: min(79%, 640px); }
+
+/* ════ Session balance pass ════ */
+/* Vertical rhythm: creature, card + hand filling the middle evenly, bottom bar. */
+.session { gap: 12px; }
+.session .swipe-deck { justify-content: flex-start; padding: 0; }
+.swipe-stack { height: 80%; max-height: 620px; max-width: 86%; margin-top: auto; margin-bottom: auto; transform: translateY(-6%); }
+
+/* Inside the card: the art is a medallion, the useful content gets the room. */
+.session .swipe-card { justify-content: space-between; gap: 4px; padding: 14px 16px 14px; }
+.session .swipe-kicker { font-size: .66rem; }
+.session .swipe-title { font-size: clamp(1.3rem, 3.6vh, 1.85rem); margin-bottom: 2px; }
+.session .swipe-art, .session .swipe-art.small { flex: 0 1 34%; max-height: 34%; min-height: 56px; width: 100%; border-radius: 12px; }
+.session .swipe-art.small { flex-basis: 24%; max-height: 24%; }
+.session .swipe-art .glyph { width: auto; height: 70%; aspect-ratio: 1; max-width: 120px; max-height: 120px; }
+.session .swipe-move { gap: 10px; }
+.session .swipe-spec { font-size: clamp(1rem, 2.4vh, 1.25rem); font-weight: 600; color: var(--ink); }
+.session .sess-set.big { width: clamp(46px, 7vh, 60px); height: clamp(46px, 7vh, 60px); font-size: 1.25rem; }
+.session .sess-set.big.on .glyph { width: 50%; height: 50%; }
+.session .swipe-note { font-size: clamp(.78rem, 1.7vh, .9rem); -webkit-line-clamp: 4; line-height: 1.35; }
+.session .swipe-checklist { gap: 8px; }
+.session .swipe-check-name { font-size: clamp(.9rem, 2vh, 1.05rem); }
+.session .swipe-done { margin-top: 0; }
+
+/* The hand: smaller, quieter, only their lower part showing. */
+.swipe-hand .sess-mini { width: 36%; bottom: -13%; padding: 8px 8px 12px; background: var(--grain), linear-gradient(170deg, var(--surface), var(--surface-2)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 80%, transparent), 0 4px 10px var(--shadow); }
+.swipe-hand .sess-mini.prev { left: 3%; }
+.swipe-hand .sess-mini.next { right: 3%; }
+.swipe-hand .mini-icon { width: 28px; height: 28px; background: transparent; }
+.swipe-hand .mini-icon .glyph { width: 24px; height: 24px; }
+.swipe-hand .mini-text { font-size: .68rem; font-weight: 600; color: var(--ink-2); }
