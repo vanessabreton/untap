@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ART } from '../lib/art.generated'
 import { ICONS } from '../lib/icons.generated'
 
@@ -13,18 +14,20 @@ interface Props {
 const ILLUSTRATION = /\b(fight-art|arena-art|boss-art|army-art|booster-pack|victory-creature|card-art|sheet-portrait|manicule|fleuron|lab)\b/
 
 export function Glyph({ art, className = '' }: Props) {
-  const engraving = ILLUSTRATION.test(className) || !ICONS[art] ? ART[art] : undefined
+  const [broken, setBroken] = useState(false)
+  const engraving = !broken && (ILLUSTRATION.test(className) || !ICONS[art]) ? ART[art] : undefined
   if (engraving) {
     const src = `${import.meta.env.BASE_URL}art/${engraving.slug}`
     return (
       <span className={`engraving ${className}`} aria-hidden="true">
         {engraving.fill && <span className="engraving-fill" style={{ maskImage: `url(${src}-fill.webp)`, WebkitMaskImage: `url(${src}-fill.webp)` }} />}
-        <img src={`${src}.webp`} alt="" draggable={false} />
+        <img src={`${src}.webp`} alt="" draggable={false} onError={() => setBroken(true)} />
       </span>
     )
   }
   const body = ICONS[art]
-  if (!body) return <span className={`glyph-emoji ${className}`} aria-hidden="true">{art}</span>
+  // A missing engraving with no icon behind it (an ornament) simply disappears.
+  if (!body) return ART[art] ? null : <span className={`glyph-emoji ${className}`} aria-hidden="true">{art}</span>
   return (
     <svg className={`glyph ${className}`} viewBox="-24 -24 560 560" aria-hidden="true" focusable="false">
       <g className="glyph-fill" dangerouslySetInnerHTML={{ __html: body }} />
