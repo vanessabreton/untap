@@ -1,27 +1,29 @@
 import { QUICK, workoutDamage, workoutId } from './combat'
 import { addDays, daysBetween, daysInMonth, monthKey, weekStart } from './dates'
+import { DELOAD } from './program'
 import type { Booster, DayLog, Mulligan, SessionType, Workout } from './types'
 
-// Food is deliberately absent: the game rewards training, recovery, sleep and the act of weighing in, never what is eaten.
-export const XP = { weight: 10, wake: 10, walk: 10, session: 30, sleep: 10, rest: 15 }
+// The game rewards gestures she chooses (training, recovery, sleep), never a number on the scale or what is eaten.
+// Weighing in and the morning check-in are logged on the character sheet, outside the game.
+export const XP = { wake: 10, walk: 10, session: 30, sleep: 10, rest: 15 }
 export const DAILY_CAP = 100
 export const REANIMATE_BONUS = 50
 export const REANIMATE_MIN_GAP = 4
 // Bloc 2: a week counts from 2 sessions (the floor); 3 is the aim, shown but never required.
 export const WEEKLY_GOAL = 2
 export const WEEKLY_AIM = 3
-// Beatable at about 3 sessions a week with the daily weigh-in, not at the floor.
-export const BOSS_HP = 130
-export const DAMAGE = { weight: 1, wake: 1 }
+// A successful week (two full sessions, about 16) plus a few morning routines beats a week of boss HP.
+// Holiday days don't count toward the HP, so December stays winnable at the floor.
+export const BOSS_HP_PER_WEEK = 18
+export const DAMAGE = { wake: 1 }
 
 export const isActive = (d: DayLog) =>
-  d.weight != null || d.wake || d.walk || d.sessions.length > 0 || d.sleep || d.rest
+  d.wake || d.walk || d.sessions.length > 0 || d.sleep || d.rest
 
 // Only one session per day earns XP, and rest only counts on a day without one:
 // training twice never beats recovering.
 export function dayXp(d: DayLog) {
   let xp = 0
-  if (d.weight != null) xp += XP.weight
   if (d.wake) xp += XP.wake
   if (d.sessions.length > 0) xp += XP.session
   else if (d.rest) xp += XP.rest
@@ -38,7 +40,6 @@ export function bossDamage(d: DayLog, workouts: Workout[]) {
     return w ? workoutDamage(w, workouts).total : QUICK[type] ?? QUICK.autre
   }
   let dmg = Math.max(0, ...d.sessions.map(hit))
-  if (d.weight != null) dmg += DAMAGE.weight
   if (d.wake) dmg += DAMAGE.wake
   return dmg
 }
@@ -171,17 +172,29 @@ export function longestRun(days: DayLog[], pick: (d: DayLog) => boolean) {
   return best
 }
 
+export function bossHp(month: string) {
+  const length = daysInMonth(month)
+  let counted = 0
+  for (let i = 1; i <= length; i++) {
+    const date = `${month}-${String(i).padStart(2, '0')}`
+    if (date < DELOAD.start || date > DELOAD.end) counted++
+  }
+  return Math.round((BOSS_HP_PER_WEEK * counted) / 7)
+}
+
 export function bossState(days: DayLog[], month: string, workouts: Workout[]) {
+  const maxHp = bossHp(month)
   const inMonth = days.filter((d) => monthKey(d.date) === month).sort((a, b) => a.date.localeCompare(b.date))
   let dealt = 0
   let defeatedOn: string | undefined
   for (const d of inMonth) {
     dealt += bossDamage(d, workouts)
-    if (!defeatedOn && dealt >= BOSS_HP) defeatedOn = d.date
+    if (!defeatedOn && dealt >= maxHp) defeatedOn = d.date
   }
   return {
     dealt,
-    hp: Math.max(0, BOSS_HP - dealt),
+    hp: Math.max(0, maxHp - dealt),
+    maxHp,
     defeatedOn,
     days: inMonth,
     length: daysInMonth(month),

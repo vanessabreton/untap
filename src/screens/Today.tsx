@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { db, emptyDay, updateDay } from '../lib/db'
-import { addDays, daysBetween, formatLong, formatNumber, formatWeight, monthKey, todayISO, weekStart } from '../lib/dates'
+import { addDays, damageLabel, daysBetween, formatLong, formatNumber, formatWeight, monthKey, todayISO, weekStart } from '../lib/dates'
 import {
   bossDamage,
   dayXp,
@@ -15,21 +15,25 @@ import {
   reanimateDates,
   REANIMATE_BONUS,
   REANIMATE_MIN_GAP,
+  bossState,
   sessionDaysInWeek,
   streak,
   WEEKLY_AIM,
   WEEKLY_GOAL,
   XP,
 } from '../lib/game'
-import type { Tab } from '../App'
-import { minionFor } from '../lib/cards'
+import type { Go } from '../App'
+import { bossFor, minionFor } from '../lib/cards'
+import { daysSinceExport, exportData } from '../lib/backup'
+import { BACKS, conditionsFor, ENERGIES, MOODS, suggestedFor, type Condition } from '../lib/character'
 import { duel, workoutStarted } from '../lib/combat'
-import { MORNING_ROUTINE, plannedFor, ROUTINES } from '../lib/program'
-import type { DayLog, GameData, SessionType } from '../lib/types'
+import { MORNING_ROUTINE, ROUTINES, type RoutineId } from '../lib/program'
+import type { Checkin, DayLog, GameData, SessionType } from '../lib/types'
 import { cycleInfo } from '../lib/weight'
+import { Glyph } from '../components/Glyph'
 
 const OTHER_ACTIVITIES: { id: SessionType; label: string }[] = [
-  { id: 'ski', label: 'Ski ⛷️' },
+  { id: 'ski', label: 'Ski' },
   { id: 'autre', label: 'Autre activité' },
 ]
 
@@ -48,10 +52,10 @@ interface Props {
   data: GameData
   date: string
   setDate: (date: string) => void
-  goTo: (tab: Tab) => void
+  go: Go
 }
 
-export function Today({ data, date, setDate, goTo }: Props) {
+export function Today({ data, date, setDate, go }: Props) {
   const today = todayISO()
   const day = data.days.find((d) => d.date === date) ?? emptyDay(date)
   const save = (patch: Partial<DayLog>) => updateDay(date, patch)
@@ -84,41 +88,84 @@ export function Today({ data, date, setDate, goTo }: Props) {
   const lastActive = lastActiveBefore(data.days, date)
   const gap = lastActive ? daysBetween(lastActive, date) - 1 : 0
   const unopened = unopenedBoosters(data.days, data.boosters).length
+  const [exported, setExported] = useState(false)
+  const sinceExport = daysSinceExport(today)
+  const needsBackup = !exported && data.days.length > 0 && (sinceExport == null || sinceExport > 7)
+  const suggestion = suggestedFor(date, data)
+  const conditions = conditionsFor(day)
+  const month = monthKey(date)
+  const boss = bossFor(month)
+  const bossNow = bossState(data.days, month, data.workouts)
+  const saveCheckin = (patch: Partial<Checkin>) => save({ checkin: { ...day.checkin, ...patch } })
 
   return (
     <div className="screen">
       <nav className="day-nav">
-        <button className="icon-btn" aria-label="Jour précédent" onClick={() => setDate(addDays(date, -1))}>‹</button>
+        <button className="icon-btn day-arrow" aria-label="Jour précédent" onClick={() => setDate(addDays(date, -1))}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg></button>
         <div>
           <p className="eyebrow">{date === today ? 'Ton tour' : date === addDays(today, -1) ? 'Hier' : 'Tour passé'}</p>
           <h1>{formatLong(date)}</h1>
         </div>
-        <button className="icon-btn" aria-label="Jour suivant" disabled={date >= today} onClick={() => setDate(addDays(date, 1))}>›</button>
+        <button className="icon-btn day-arrow" aria-label="Jour suivant" disabled={date >= today} onClick={() => setDate(addDays(date, 1))}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg></button>
       </nav>
 
       {reanimated && (
-        <div className="banner banner-reanimate">🪦✨ <strong>Reanimate !</strong> Tu reviens en jeu : +{REANIMATE_BONUS} XP.</div>
+        <div className="banner banner-reanimate"><Glyph art="🪦" className="inline-glyph" /> <strong>Reanimate !</strong> Tu reviens en jeu : +{REANIMATE_BONUS} XP.</div>
       )}
       {!reanimated && gap >= REANIMATE_MIN_GAP && (
         <div className="banner banner-reanimate">
-          🪦 Ça fait {gap} jours. Accomplis n'importe quelle quête aujourd'hui pour un <strong>Reanimate</strong> (+{REANIMATE_BONUS} XP).
+          <Glyph art="🪦" className="inline-glyph" /> Ça fait {gap} jours. Accomplis n'importe quelle quête aujourd'hui pour un <strong>Reanimate</strong> (+{REANIMATE_BONUS} XP), sans rien rattraper.
+        </div>
+      )}
+      {needsBackup && (
+        <div className="banner banner-backup">
+          <span><Glyph art="💾" className="inline-glyph" /> {sinceExport == null ? 'Ta partie n\'a jamais été sauvegardée.' : `Dernière sauvegarde il y a ${sinceExport} jours.`} Tes données vivent seulement dans ce navigateur.</span>
+          <button className="ghost-btn small" onClick={() => { exportData(data); setExported(true) }}>Sauvegarder</button>
         </div>
       )}
       {unopened > 0 && (
-        <button className="banner banner-booster" onClick={() => goTo('binder')}>
-          🎁 {unopened === 1 ? 'Un booster t\'attend. Ouvre-le' : `${unopened} boosters t'attendent. Ouvre-les`} dans le Classeur ›
+        <button className="banner banner-booster" onClick={() => go('binder')}>
+          <Glyph art="🎁" className="inline-glyph" /> {unopened === 1 ? 'Un booster t\'attend. Ouvre-le' : `${unopened} boosters t'attendent. Ouvre-les`} dans le Classeur ›
         </button>
       )}
 
       <section className="panel">
-        <h2><span aria-hidden="true">⛰️</span> Land drop <small>la pesée, une par jour</small></h2>
-        <WeightInput key={date} initial={day.weight} onSave={(weight) => save({ weight })} />
-        {cycle && <p className="cycle-day">🌗 Jour {cycle.day} du cycle</p>}
+        <h2><Glyph art="🔥" className="h2-glyph" /> Semaine <small>{weekCount} / {WEEKLY_AIM} séances{weekCount >= WEEKLY_GOAL ? ' · semaine réussie ✓' : ` · réussie dès ${WEEKLY_GOAL}`}</small></h2>
+        <ol className="week">
+          {WEEKDAYS.map((label, i) => {
+            const d = addDays(ws, i)
+            const log = data.days.find((x) => x.date === d)
+            const done = !!log && log.sessions.length > 0
+            return (
+              <li key={d} className={`${done ? 'done' : log?.rest ? 'rest' : ''}${d === date ? ' current' : ''}`}>
+                <button onClick={() => d <= today && setDate(d)} disabled={d > today} aria-label={formatLong(d)}>
+                  <span>{label}</span>
+                  <i aria-hidden="true">{done ? <Glyph art="⚔️" /> : log?.rest ? <Glyph art="🌙" /> : null}</i>
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+        <p className="streak">
+          Constance : <strong>{currentStreak} {currentStreak > 1 ? 'semaines' : 'semaine'}</strong>
+          {isMulliganed(ws) && ' · semaine sauvée par un mulligan'}
+        </p>
+        {mulliganTarget && canMulligan && (
+          <button className="ghost-btn" onClick={() => db.mulligans.put({ weekStart: mulliganTarget, date })}>
+            <span><Glyph art="🔄" className="inline-glyph" /> {mulliganTarget === prevWs ? 'Mulligan sur la semaine dernière' : 'Semaine difficile ? Prends un mulligan'}</span>
+            <small>{left.free ? 'gratuit ce mois-ci · garde ta constance' : `${left.banked} en réserve · garde ta constance`}</small>
+          </button>
+        )}
       </section>
 
+      <CheckinPanel key={date} day={day} conditions={conditions} onSave={saveCheckin} />
+
       <section className="panel">
-        <h2><span aria-hidden="true">⚔️</span> Séance <small>+{XP.session} XP</small></h2>
-        <FightCard data={data} date={date} onOpen={() => goTo('duel')} />
+        <h2><Glyph art="⚔️" className="h2-glyph" /> Séance <small>+{XP.session} XP</small></h2>
+        {suggestion.because && (
+          <p className="condition-note"><span className={`condition condition-${suggestion.because.id}`}>{suggestion.because.label}</span> {suggestion.because.effect}.</p>
+        )}
+        <FightCard data={data} date={date} type={suggestion.type} onOpen={() => go('duel')} />
         <div className="other-activities">
           {OTHER_ACTIVITIES.map((s) => (
             <button key={s.id} className="chip small" aria-pressed={day.sessions.includes(s.id)} onClick={() => toggleSession(s.id)}>
@@ -126,16 +173,24 @@ export function Today({ data, date, setDate, goTo }: Props) {
             </button>
           ))}
         </div>
+        <button className={`boss-line color-${boss.color}${bossNow.defeatedOn ? ' defeated' : ''}`} onClick={() => go('boss')}>
+          <Glyph art={boss.art} className="boss-line-art" />
+          <span className="boss-line-body">
+            <span><strong>{boss.name}</strong> {bossNow.defeatedOn ? '· vaincu ✓' : `· ${formatNumber(bossNow.hp, 2)} / ${bossNow.maxHp} PV`}</span>
+            <span className="hp"><span className="hp-fill" style={{ width: `${(bossNow.hp / bossNow.maxHp) * 100}%` }} /></span>
+          </span>
+          <span className="boss-line-more" aria-hidden="true">›</span>
+        </button>
       </section>
 
       <section className="panel">
-        <h2><span aria-hidden="true">📜</span> Quêtes du jour</h2>
+        <h2><Glyph art="📜" className="h2-glyph" /> Quêtes du jour</h2>
         <div className="spells">
           {SPELLS.map((s) => {
             const disabled = s.id === 'rest' && day.sessions.length > 0
             return (
               <button key={s.id} className="spell" aria-pressed={day[s.id]} disabled={disabled} onClick={() => save({ [s.id]: !day[s.id] })}>
-                <span className="spell-art" aria-hidden="true">{s.art}</span>
+                <Glyph art={s.art} className="spell-art" />
                 <span className="spell-label">{s.label}{s.detail && <small>{s.detail}</small>}</span>
                 <span className="spell-xp">+{s.xp}</span>
               </button>
@@ -145,41 +200,72 @@ export function Today({ data, date, setDate, goTo }: Props) {
       </section>
 
       <p className="day-total">
-        <strong>+{dayXp(day) + (reanimated ? REANIMATE_BONUS : 0)} XP</strong> ce tour-ci · <strong>{formatNumber(bossDamage(day, data.workouts), 2)}</strong> dégâts au boss
+        <strong>+{dayXp(day) + (reanimated ? REANIMATE_BONUS : 0)} XP</strong> ce tour-ci · <strong>{damageLabel(bossDamage(day, data.workouts))}</strong> au boss
         <br />
-        <small>Niveau {level.level + 1} dans {level.needed - level.into} XP : 🎁 un booster{nextGivesMulligan ? ' + 🔄 un mulligan en réserve' : ''}</small>
+        <small>Niveau {level.level + 1} dans {level.needed - level.into} XP : un booster{nextGivesMulligan ? ' et un mulligan en réserve' : ''}</small>
       </p>
 
-      <section className="panel">
-        <h2><span aria-hidden="true">🔥</span> Semaine <small>{weekCount} / {WEEKLY_AIM} séances{weekCount >= WEEKLY_GOAL ? ' · semaine réussie ✓' : ` · réussie dès ${WEEKLY_GOAL}`}</small></h2>
-        <ol className="week">
-          {WEEKDAYS.map((label, i) => {
-            const d = addDays(ws, i)
-            const log = data.days.find((x) => x.date === d)
-            const done = !!log && log.sessions.length > 0
-            return (
-              <li key={d} className={`${done ? 'done' : ''}${d === date ? ' current' : ''}`}>
-                <button onClick={() => d <= today && setDate(d)} disabled={d > today} aria-label={formatLong(d)}>
-                  <span>{label}</span>
-                  <i aria-hidden="true">{done ? '⚔️' : log?.rest ? '🌙' : ''}</i>
-                </button>
-              </li>
-            )
-          })}
-        </ol>
-        <p className="streak">
-          Streak : <strong>{currentStreak} {currentStreak > 1 ? 'semaines' : 'semaine'}</strong>
-          {isMulliganed(ws) && ' · semaine sauvée par un mulligan'}
-        </p>
-        {mulliganTarget && canMulligan && (
-          <button className="ghost-btn" onClick={() => db.mulligans.put({ weekStart: mulliganTarget, date })}>
-            🔄 {mulliganTarget === prevWs ? 'Mulligan sur la semaine dernière' : 'Semaine difficile ? Prends un mulligan'}
-            <small>{left.free ? 'gratuit ce mois-ci · garde ta streak' : `${left.banked} en réserve · garde ta streak`}</small>
-          </button>
-        )}
+      <section className="panel panel-quiet">
+        <h2><Glyph art="measure" className="h2-glyph" /> Pesée <small>facultative · pour ta fiche, hors du jeu</small></h2>
+        <WeightInput key={date} initial={day.weight} onSave={(weight) => save({ weight })} />
+        {cycle && <p className="cycle-day">Jour {cycle.day} du cycle</p>}
       </section>
-
     </div>
+  )
+}
+
+function CheckinPanel({ day, conditions, onSave }: { day: DayLog; conditions: Condition[]; onSave: (patch: Partial<Checkin>) => void }) {
+  const c = day.checkin ?? {}
+  const complete = c.mood != null && c.energy != null && c.back != null
+  const [open, setOpen] = useState(!complete)
+  const summary = [
+    c.mood != null && `Humeur ${MOODS[c.mood - 1].toLowerCase()}`,
+    c.energy != null && `énergie ${ENERGIES[c.energy - 1].toLowerCase()}`,
+    c.back && `dos ${BACKS.find((b) => b.id === c.back)!.label.toLowerCase()}`,
+  ].filter(Boolean).join(' · ')
+  return (
+    <section className="panel">
+      <h2><Glyph art="lotus" className="h2-glyph" /> Au réveil <small>3 taps, pour ta fiche</small></h2>
+      {open ? (
+        <>
+          <div className="checkin-row">
+            <span className="checkin-label">Humeur</span>
+            <div className="checkin-choices five" role="group" aria-label="Humeur">
+              {MOODS.map((m, i) => (
+                <button key={m} aria-pressed={c.mood === i + 1} onClick={() => onSave({ mood: i + 1 })}>{m}</button>
+              ))}
+            </div>
+          </div>
+          <div className="checkin-row">
+            <span className="checkin-label">Énergie <small>{c.energy != null ? ENERGIES[c.energy - 1] : ''}</small></span>
+            <div className="energy" role="group" aria-label="Énergie">
+              {ENERGIES.map((e, i) => (
+                <button key={e} aria-label={e} aria-pressed={c.energy === i + 1} className={c.energy != null && i < c.energy ? 'lit' : ''} onClick={() => onSave({ energy: i + 1 })} />
+              ))}
+            </div>
+          </div>
+          <div className="checkin-row">
+            <span className="checkin-label">Dos</span>
+            <div className="checkin-choices three" role="group" aria-label="Dos">
+              {BACKS.map((b) => (
+                <button key={b.id} aria-pressed={c.back === b.id} onClick={() => onSave({ back: b.id })}>{b.label}</button>
+              ))}
+            </div>
+          </div>
+          {complete && <button className="ghost-btn small checkin-done" onClick={() => setOpen(false)}>C'est noté</button>}
+        </>
+      ) : (
+        <button className="checkin-summary" onClick={() => setOpen(true)}>
+          <span>{summary}</span>
+          <small>modifier</small>
+        </button>
+      )}
+      {conditions.length > 0 && (
+        <p className="conditions">
+          {conditions.map((k) => <span key={k.id} className={`condition condition-${k.id}`}>{k.label}</span>)}
+        </p>
+      )}
+    </section>
   )
 }
 
@@ -193,26 +279,24 @@ function WeightInput({ initial, onSave }: { initial?: number; onSave: (w: number
     <form className="weight" onSubmit={(e) => { e.preventDefault(); commit(); (document.activeElement as HTMLElement)?.blur() }}>
       <input
         inputMode="decimal"
-        placeholder="141,2"
+        placeholder="lb"
         aria-label="Poids en livres"
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onBlur={commit}
       />
       <span>lb</span>
-      {initial != null && <span className="played">Joué ✓</span>}
     </form>
   )
 }
 
-// The day's fight: what was started today, else the planned session. Sessions only count through Combat.
-function FightCard({ data, date, onOpen }: { data: GameData; date: string; onOpen: () => void }) {
+// The day's fight: what was started today, else the suggested session. Sessions only count through Combat.
+function FightCard({ data, date, type, onOpen }: { data: GameData; date: string; type?: RoutineId; onOpen: () => void }) {
   const started = data.workouts.filter((w) => w.date === date && workoutStarted(w))
-  const type = started.at(-1)?.type ?? plannedFor(date, data.workouts)
   if (!type) {
     return (
       <button className="fight-card" onClick={onOpen}>
-        <span className="fight-art" aria-hidden="true">🌙</span>
+        <Glyph art="🌙" className="fight-art" />
         <span className="fight-body">
           <strong>Dimanche : repos, ou ski</strong>
           <small>Envie de bouger quand même ? Choisis une séance ›</small>
@@ -226,7 +310,7 @@ function FightCard({ data, date, onOpen }: { data: GameData; date: string; onOpe
   const pct = fight ? Math.min(100, Math.round((fight.dealt / fight.hp) * 100)) : 0
   return (
     <button className={`fight-card color-${opponent.color}${fight?.ko ? ' ko' : ''}`} onClick={onOpen}>
-      <span className="fight-art" aria-hidden="true">{opponent.art}</span>
+      <Glyph art={opponent.art} className="fight-art" />
       <span className="fight-body">
         <small>{ROUTINES[type].short} · {ROUTINES[type].minutes}</small>
         <strong>{opponent.name}</strong>

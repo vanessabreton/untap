@@ -13,7 +13,8 @@ const RANGES = [
 
 const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${formatWeight(Math.abs(n))} lb`
 
-export function Trend({ data }: { data: GameData }) {
+// Weight and cycle ledger, embedded in the character sheet. Logged, never rewarded.
+export function Trend({ data, embedded = false }: { data: GameData; embedded?: boolean }) {
   const [range, setRange] = useState(30)
   const today = todayISO()
   const points = computeTrend(data.days)
@@ -31,17 +32,19 @@ export function Trend({ data }: { data: GameData }) {
   }
 
   return (
-    <div className="screen">
-      <header className="screen-head">
-        <p className="eyebrow">Moyenne mobile, oracle</p>
-        <h1>Tendance</h1>
-      </header>
+    <div className={embedded ? 'ledger-body' : 'screen'}>
+      {!embedded && (
+        <header className="screen-head">
+          <p className="eyebrow">Moyenne mobile</p>
+          <h1>Tendance</h1>
+        </header>
+      )}
 
       {current == null ? (
-        <section className="panel"><p className="empty">Joue ton premier land drop (une pesée) pour réveiller l'oracle.</p></section>
+        <section className="panel"><p className="empty">Aucune pesée pour l'instant. Elle se note au bas de Tour, si tu en as envie.</p></section>
       ) : (
         <>
-          <section className="hero">
+          <section className="hero hero-quiet">
             <p className="hero-value">{formatWeight(current)} <small>lb</small></p>
             <p className="hero-label">Tendance aujourd'hui</p>
             <dl className="stats">
@@ -63,7 +66,7 @@ export function Trend({ data }: { data: GameData }) {
       )}
 
       <section className="panel">
-        <h2><span aria-hidden="true">🌗</span> Cycle <small>{cycle ? `jour$ ${cycle.day}` : 'inconnu pour l\'instant'}</small></h2>
+        <h2>Cycle <small>{cycle ? `jour$ ${cycle.day}` : 'inconnu pour l\'instant'}</small></h2>
         <p className="note">
           Sert seulement à comparer ta tendance au même jour du cycle précédent, plutôt qu'à la semaine dernière. Facultatif.
         </p>

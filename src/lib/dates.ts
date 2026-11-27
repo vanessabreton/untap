@@ -44,5 +44,7 @@ export const formatMonth = (month: string) =>
 export const formatNumber = (n: number, digits = 1) =>
   n.toLocaleString('fr-CA', { minimumFractionDigits: 0, maximumFractionDigits: digits })
 
+export const damageLabel = (n: number) => `${formatNumber(n, 2)}\u00a0dégât${n >= 2 ? 's' : ''}`
+
 export const formatWeight = (n: number) =>
   n.toLocaleString('fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })

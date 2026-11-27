@@ -3,8 +3,8 @@ import { MILESTONES, milestoneLevel } from './cards'
 import { crits, duel, workoutDamage, workoutId } from './combat'
 import { emptyDay } from './db'
 import {
-  BOSS_HP,
   bestStreak,
+  bossHp,
   bossState,
   dayXp,
   levelFromXp,
@@ -96,25 +96,35 @@ describe('weekly streak', () => {
 })
 
 describe('boss', () => {
-  // Three full sessions a week (Mon, Wed, Fri), morning routine most days, weigh-in two days out of three.
-  const month = () => {
+  // Two full sessions a week (Mon, Thu), the morning routine four days out of seven, no weigh-in.
+  const month = (m = '2026-11', len = 30) => {
     const days: DayLog[] = []
     const workouts: Workout[] = []
-    for (let d = 1; d <= 30; d++) {
-      const date = `2026-11-${String(d).padStart(2, '0')}`
-      const dow = (new Date(2026, 10, d).getDay() + 6) % 7
-      const trains = dow === 0 || dow === 2 || dow === 4
+    for (let d = 1; d <= len; d++) {
+      const date = `${m}-${String(d).padStart(2, '0')}`
+      const dow = (new Date(`${date}T12:00`).getDay() + 6) % 7
+      const trains = dow === 0 || dow === 3
       if (trains) workouts.push(legs(date))
-      days.push(day(date, { sessions: trains ? ['jambesA'] : [], wake: dow !== 6, weight: d % 3 === 0 ? undefined : 140 }))
+      days.push(day(date, { sessions: trains ? ['jambesA'] : [], wake: dow < 4 }))
     }
     return { days, workouts }
   }
 
-  it('falls to a realistic month of full sessions in the last week', () => {
+  it('falls to a month of successful weeks in the last week', () => {
     const { days, workouts } = month()
     const state = bossState(days, '2026-11', workouts)
-    expect(state.dealt).toBeGreaterThanOrEqual(BOSS_HP)
+    expect(state.defeatedOn).toBeDefined()
     expect(state.defeatedOn! >= '2026-11-23').toBe(true)
+  })
+
+  it('gives no HP for holiday days', () => {
+    expect(bossHp('2026-12')).toBeLessThan(bossHp('2026-11'))
+    const { days, workouts } = month('2026-12', 31)
+    expect(bossState(days, '2026-12', workouts).defeatedOn).toBeDefined()
+  })
+
+  it('ignores the weigh-in', () => {
+    expect(dayXp(day('2026-11-02', { weight: 140 }))).toBe(0)
   })
 
   it('hits softer when sessions are only ticked', () => {

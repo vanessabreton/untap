@@ -15,9 +15,11 @@ import {
   type CardDef,
 } from '../lib/cards'
 import { db, importAll } from '../lib/db'
+import { exportData, lastExport } from '../lib/backup'
 import { formatMonth, formatShort, todayISO } from '../lib/dates'
 import { unopenedBoosters, WEEKLY_GOAL } from '../lib/game'
 import type { GameData } from '../lib/types'
+import { Glyph } from '../components/Glyph'
 
 export function Binder({ data }: { data: GameData }) {
   const [revealed, setRevealed] = useState<CardDef[] | null>(null)
@@ -35,15 +37,6 @@ export function Binder({ data }: { data: GameData }) {
     const cards = openBoosterCards()
     await db.boosters.put({ weekStart: unopened[0].key, openedAt: todayISO(), cards })
     setRevealed(cards.map((id) => cardById(id)!))
-  }
-
-  const exportData = () => {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `untap-${todayISO()}.json`
-    a.click()
-    URL.revokeObjectURL(a.href)
   }
 
   const importData = async (file: File) => {
@@ -65,6 +58,22 @@ export function Binder({ data }: { data: GameData }) {
         <h1>Classeur</h1>
       </header>
 
+      <section className="panel">
+        <h2><Glyph art="💾" className="h2-glyph" /> Sauvegarde</h2>
+        <p className="note">
+          Tes données vivent seulement dans ce navigateur. Exporte-les chaque semaine et garde le fichier ailleurs (courriel, Drive).
+          {lastExport() ? ` Dernière sauvegarde : ${formatShort(lastExport()!)}.` : ' Jamais sauvegardée pour l\'instant.'}
+        </p>
+        <div className="row">
+          <button className="ghost-btn" onClick={() => { exportData(data); setMessage('Partie sauvegardée ✓') }}>Exporter</button>
+          <label className="ghost-btn">
+            Importer
+            <input type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importData(e.target.files[0])} />
+          </label>
+        </div>
+        {message && <p className="note">{message}</p>}
+      </section>
+
       {revealed ? (
         <section className="panel reveal-panel">
           <h2>✨ Booster ouvert !</h2>
@@ -75,7 +84,7 @@ export function Binder({ data }: { data: GameData }) {
         </section>
       ) : unopened.length > 0 ? (
         <section className="panel booster-panel">
-          <div className="booster-pack" aria-hidden="true">🎁</div>
+          <Glyph art="🎁" className="booster-pack" />
           <p>{unopened.length === 1 ? 'Un booster gagné' : `${unopened.length} boosters gagnés`} : {[...new Set(unopened.map((b) => b.reason))].join(', ')}.</p>
           <button className="primary-btn" onClick={open}>Ouvrir un booster</button>
         </section>
@@ -141,21 +150,7 @@ export function Binder({ data }: { data: GameData }) {
         </div>
       </section>
 
-      <section className="panel">
-        <h2><span aria-hidden="true">💾</span> Sauvegarde</h2>
-        <p className="note">
-          Tes données vivent seulement sur ce téléphone. Exporte-les de temps en temps
-          {data.days.length > 0 && ` (premier jour noté : ${formatShort(data.days[0].date)})`}.
-        </p>
-        <div className="row">
-          <button className="ghost-btn" onClick={exportData}>Exporter</button>
-          <label className="ghost-btn">
-            Importer
-            <input type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importData(e.target.files[0])} />
-          </label>
-        </div>
-        {message && <p className="note">{message}</p>}
-      </section>
+      <p className="credit">Illustrations : <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a>, licence CC BY 3.0</p>
     </div>
   )
 }

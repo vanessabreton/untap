@@ -1,4 +1,5 @@
 import { RARITY_LABEL, type CardDef } from '../lib/cards'
+import { Glyph } from './Glyph'
 
 const pips = (cost: string) => cost.match(/\d+|[WUBRGC]/g) ?? []
 
@@ -25,7 +26,7 @@ export function Card({ card, count, locked, dim, hint, onClick, delay }: Props) 
             ))}
           </span>
         </header>
-        <div className="mtg-art" aria-hidden="true">{locked ? '❔' : card.art}</div>
+        <div className="mtg-art" aria-hidden="true"><Glyph art={locked ? '❔' : card.art} /></div>
         <div className="mtg-type">
           <span>{card.type}</span>
           <i className="gem" title={RARITY_LABEL[card.rarity]} />

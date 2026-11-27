@@ -3,9 +3,10 @@ import { bossFor, minionFor, trophyCard } from '../lib/cards'
 import { CRIT, duel, MAX_CARDIO, QUICK } from '../lib/combat'
 import { ROUTINES, routinesFor } from '../lib/program'
 import { emptyDay } from '../lib/db'
-import { daysBetween, formatLong, formatMonth, formatNumber, monthKey, todayISO } from '../lib/dates'
-import { BOSS_HP, bossDamage, bossState, DAMAGE, defeatedMonths } from '../lib/game'
+import { damageLabel, daysBetween, formatLong, formatMonth, formatNumber, monthKey, todayISO } from '../lib/dates'
+import { BOSS_HP_PER_WEEK, bossDamage, bossState, DAMAGE, defeatedMonths } from '../lib/game'
 import type { GameData } from '../lib/types'
+import { Glyph } from '../components/Glyph'
 
 export function Boss({ data }: { data: GameData }) {
   const today = todayISO()
@@ -14,7 +15,6 @@ export function Boss({ data }: { data: GameData }) {
   const state = bossState(data.days, month, data.workouts)
   const daysLeft = state.length - Number(today.slice(8, 10)) + 1
   const todayDamage = bossDamage(data.days.find((d) => d.date === today) ?? emptyDay(today), data.workouts)
-  const pace = state.hp > 0 ? state.hp / daysLeft : 0
   const pastTrophies = defeatedMonths(data.days, data.workouts).filter((m) => m !== month).reverse()
 
   return (
@@ -25,12 +25,12 @@ export function Boss({ data }: { data: GameData }) {
       </header>
 
       <section className={`boss color-${boss.color}${state.defeatedOn ? ' defeated' : ''}`}>
-        <div className="boss-art" aria-hidden="true">{boss.art}</div>
+        <Glyph art={boss.art} className="boss-art" />
         <p className="boss-flavor">{boss.flavor}</p>
-        <div className="hp" role="meter" aria-valuemin={0} aria-valuemax={BOSS_HP} aria-valuenow={state.hp} aria-label="Points de vie du boss">
-          <div className="hp-fill" style={{ width: `${(state.hp / BOSS_HP) * 100}%` }} />
+        <div className="hp" role="meter" aria-valuemin={0} aria-valuemax={state.maxHp} aria-valuenow={state.hp} aria-label="Points de vie du boss">
+          <div className="hp-fill" style={{ width: `${(state.hp / state.maxHp) * 100}%` }} />
         </div>
-        <p className="hp-label"><strong>{formatNumber(state.hp, 2)}</strong> / {BOSS_HP} PV</p>
+        <p className="hp-label"><strong>{formatNumber(state.hp, 2)}</strong> / {state.maxHp} PV</p>
       </section>
 
       {state.defeatedOn ? (
@@ -42,19 +42,16 @@ export function Boss({ data }: { data: GameData }) {
       ) : (
         <section className="panel">
           <dl className="stats">
-            <div><dt>Aujourd'hui</dt><dd>{formatNumber(todayDamage, 2)} dégâts</dd></div>
-            <div><dt>Ce mois-ci</dt><dd>{formatNumber(state.dealt, 2)} dégâts</dd></div>
+            <div><dt>Aujourd'hui</dt><dd>{damageLabel(todayDamage)}</dd></div>
+            <div><dt>Ce mois-ci</dt><dd>{damageLabel(state.dealt)}</dd></div>
             <div><dt>Jours restants</dt><dd>{daysLeft}</dd></div>
           </dl>
-          <p className="note">
-            Il faut environ <strong>{formatNumber(pace)} dégâts par jour</strong> pour le battre d'ici le {state.length} :
-            {pace <= 6 ? ' c\'est très jouable.' : pace <= 10 ? ' faut rester dans le rythme.' : ' il va falloir un gros push !'}
-          </p>
+          <p className="note">Deux séances par semaine suffisent pour le battre d'ici le {state.length}. Le reste, c'est du bonus.</p>
         </section>
       )}
 
       <section className="panel">
-        <h2><span aria-hidden="true">🛡️</span> Son armée <small>chaque créature vaincue le blesse</small></h2>
+        <h2><Glyph art="🛡️" className="h2-glyph" /> Son armée <small>chaque créature vaincue le blesse</small></h2>
         <ul className="army">
           {routinesFor(today).map((type) => {
             const label = ROUTINES[type].name
@@ -62,7 +59,7 @@ export function Boss({ data }: { data: GameData }) {
             const kos = data.workouts.filter((w) => w.type === type && monthKey(w.date) === month && duel(w, data.workouts).ko).length
             return (
               <li key={type} className={kos > 0 ? 'beaten' : ''}>
-                <span className="army-art" aria-hidden="true">{minion.art}</span>
+                <Glyph art={minion.art} className="army-art" />
                 <span className="army-body"><strong>{minion.name}</strong><small>{label}</small></span>
                 <span className="army-ko">{kos > 0 ? `${kos} K.O.` : '—'}</span>
               </li>
@@ -72,17 +69,17 @@ export function Boss({ data }: { data: GameData }) {
       </section>
 
       <section className="panel">
-        <h2><span aria-hidden="true">🗡️</span> Comment le blesser <small>il a {BOSS_HP} PV</small></h2>
+        <h2><Glyph art="🗡️" className="h2-glyph" /> Comment le blesser <small>il a {state.maxHp} PV ce mois-ci</small></h2>
         <ul className="damage-list">
-          <li><span>⚔️ Vaincre une créature<small>une séance complète</small></span><strong>{ROUTINES.jambesA.fullDamage}</strong></li>
-          <li><span>🩹 Séance pas finie<small>selon ce que tu as fait : la moitié rapporte environ la moitié</small></span><strong>1 à {ROUTINES.jambesA.fullDamage - 1}</strong></li>
-          <li><span>⚡ Coup critique<small>chaque fois que tu bats ta dernière fois, bloc solide fait, jamais à l'échec</small></span><strong>+{CRIT}</strong></li>
-          <li><span>👟 Cardio<small>1 par 5 minutes : 30 minutes = 7</small></span><strong>jusqu'à {MAX_CARDIO}</strong></li>
-          <li><span>🧚 Version minimum</span><strong>{ROUTINES.minimum.fullDamage}</strong></li>
-          <li><span>⛷️ Ski<small>autre activité : {QUICK.autre}</small></span><strong>{QUICK.ski}</strong></li>
-          <li><span>⛰️ Pesée · 🌅 routine du matin<small>chacune, chaque jour</small></span><strong>{DAMAGE.weight}</strong></li>
+          <li><span><Glyph art="⚔️" className="inline-glyph" /> Vaincre une créature<small>une séance complète</small></span><strong>{ROUTINES.fullA.fullDamage}</strong></li>
+          <li><span><Glyph art="🩹" className="inline-glyph" /> Séance pas finie<small>la moitié faite rapporte environ la moitié</small></span><strong>1 à {ROUTINES.fullA.fullDamage - 1}</strong></li>
+          <li><span><Glyph art="⚡" className="inline-glyph" /> Coup critique<small>chaque fois que tu bats ta dernière fois, jamais à l'échec</small></span><strong>+{CRIT}</strong></li>
+          <li><span><Glyph art="👟" className="inline-glyph" /> Course facile<small>1 par 5 minutes : 30 minutes = 7</small></span><strong>jusqu'à {MAX_CARDIO}</strong></li>
+          <li><span><Glyph art="🧚" className="inline-glyph" /> Version minimum ou dos sensible</span><strong>{ROUTINES.minimum.fullDamage}</strong></li>
+          <li><span><Glyph art="⛷️" className="inline-glyph" /> Ski<small>autre activité : {QUICK.autre}</small></span><strong>{QUICK.ski}</strong></li>
+          <li><span><Glyph art="🌅" className="inline-glyph" /> Routine du matin<small>chaque jour</small></span><strong>{DAMAGE.wake}</strong></li>
         </ul>
-        <p className="note">Une seule séance compte par jour. Avec 4 à 6 séances par semaine et ta routine du matin, il tombe vers la dernière semaine du mois.</p>
+        <p className="note">Une seule séance compte par jour. Ses PV valent {BOSS_HP_PER_WEEK} par semaine, soit deux séances complètes et quelques routines du matin. Les jours des Fêtes ne lui donnent pas de PV.</p>
       </section>
 
       {pastTrophies.length > 0 && (
@@ -90,7 +87,7 @@ export function Boss({ data }: { data: GameData }) {
           <h2>Boss vaincus</h2>
           <ul className="damage-list">
             {pastTrophies.map((m) => (
-              <li key={m}><span>{bossFor(m).art} {bossFor(m).name}</span><span>{formatMonth(m)}</span></li>
+              <li key={m}><span><Glyph art={bossFor(m).art} className="inline-glyph" /> {bossFor(m).name}</span><span>{formatMonth(m)}</span></li>
             ))}
           </ul>
         </section>

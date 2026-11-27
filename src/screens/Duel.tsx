@@ -9,7 +9,6 @@ import {
   LOAD_STEPS,
   RAMP_RULE,
   exercisesFor,
-  plannedFor,
   rampFor,
   routinesFor,
   ROUTINES,
@@ -17,6 +16,8 @@ import {
   type RoutineId,
 } from '../lib/program'
 import type { GameData, Workout } from '../lib/types'
+import { Glyph } from '../components/Glyph'
+import { suggestedFor } from '../lib/character'
 
 const LOAD_UNIT = { haltère: 'lb / haltère', total: 'lb', tut: 'lb (TUT)' }
 
@@ -26,10 +27,12 @@ interface Props {
 }
 
 export function Duel({ data, date }: Props) {
-  const planned = plannedFor(date, data.workouts)
+  const planned = suggestedFor(date, data).type
   const [type, setType] = useState<RoutineId>(() =>
     data.workouts.filter((w) => w.date === date).at(-1)?.type ?? planned ?? 'minimum',
   )
+  // The suggested session leads the picker; the others stay one tap away.
+  const choices = [...routinesFor(date)].sort((a, b) => Number(b === planned) - Number(a === planned))
   const lastLocation = [...data.workouts].sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.location ?? 'mtl'
   const workout: Workout = data.workouts.find((w) => w.id === workoutId(date, type)) ?? {
     id: workoutId(date, type),
@@ -61,7 +64,6 @@ export function Duel({ data, date }: Props) {
     <div className="screen">
       <header className="screen-head">
         <p className="eyebrow">{formatLong(date)}</p>
-        <h1>Combat</h1>
       </header>
 
       {ramp && (
@@ -72,18 +74,18 @@ export function Duel({ data, date }: Props) {
       )}
 
       <div className="routine-picker" role="group" aria-label="Séance">
-        {routinesFor(date).map((id) => (
+        {choices.map((id) => (
           <button key={id} aria-pressed={type === id} onClick={() => setType(id)}>
             {ROUTINES[id].short}
-            {id === planned && <i className="planned" aria-label="prévue aujourd'hui" />}
+            {id === planned && <i className="planned" aria-label="proposée aujourd'hui" />}
           </button>
         ))}
       </div>
 
       <section className={`arena color-${opponent.color}${fight.ko ? ' ko' : ''}`}>
-        <div key={fight.dealt} className="arena-art" aria-hidden="true">{opponent.art}</div>
+        <Glyph key={fight.dealt} art={opponent.art} className="arena-art" />
         <div className="arena-body">
-          <p className="arena-master">Créature de {boss.art} {boss.name}</p>
+          <p className="arena-master">Créature de <Glyph art={boss.art} className="inline-glyph" /> {boss.name}</p>
           <p className="arena-name">{opponent.name}</p>
           <div className="hp" role="meter" aria-valuemin={0} aria-valuemax={fight.hp} aria-valuenow={hpLeft} aria-label={`Points de vie de ${opponent.name}`}>
             <div className="hp-fill" style={{ width: `${(hpLeft / fight.hp) * 100}%` }} />
@@ -150,7 +152,7 @@ export function Duel({ data, date }: Props) {
       {routine.footer && <p className="note endnote">{routine.footer}</p>}
 
       <p className="day-total">
-        {fight.ko ? 'Vaincue ! ' : ''}Ce combat blesse {boss.art} {boss.name} de <strong>{formatNumber(damage.total, 2)}</strong> PV
+        {fight.ko ? 'Vaincue ! ' : ''}Ce combat blesse <Glyph art={boss.art} className="inline-glyph" /> {boss.name} de <strong>{formatNumber(damage.total, 2)}</strong> PV
       </p>
     </div>
   )

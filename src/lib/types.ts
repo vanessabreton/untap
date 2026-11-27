@@ -11,6 +11,26 @@ export interface DayLog {
   sleep: boolean
   rest: boolean
   periodStart: boolean
+  // Morning check-in: logged for the character sheet, never rewarded.
+  checkin?: Checkin
+  // Monthly body measurements, in inches.
+  measures?: Measures
+}
+
+export type Back = 'ok' | 'sensible' | 'douleur'
+
+export interface Checkin {
+  mood?: number
+  energy?: number
+  back?: Back
+  note?: string
+}
+
+export interface Measures {
+  waist?: number
+  hips?: number
+  thigh?: number
+  arm?: number
 }
 
 export interface Booster {
