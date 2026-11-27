@@ -60,6 +60,8 @@ export interface Workout {
   loads: Record<string, number>
   rir: Record<string, number>
   minutes?: number
+  // Longest run of sets chained without skipping a card, for the combo bonus.
+  combo?: number
   target?: number
 }
 

@@ -1487,3 +1487,10 @@ html:has(.app.in-mode), body:has(.app.in-mode) { background: var(--bg); }
 .bb-fill { background: linear-gradient(180deg, #d4735a, #a83a22 55%, #7c2a19); transition: width .25s ease-out; }
 .bb-tick { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: color-mix(in srgb, var(--paper-hi) 85%, transparent); box-shadow: 0 0 0 .5px var(--ink); }
 .bb-taunt { margin: 0; font-size: .8rem; font-style: italic; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Combo: a seal-red badge on the card's corner that pops on every chained set, bigger every 4th (+1 damage). */
+.combo-badge { position: absolute; z-index: 4; top: -12px; right: -10px; display: flex; align-items: baseline; gap: 4px; padding: 4px 12px; border-radius: 8px; background: radial-gradient(circle at 40% 30%, #c0654d, var(--R) 60%, #6e2a1c); color: #fbefd8; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; box-shadow: 0 0 0 1.5px #3b1209, 0 4px 10px var(--shadow); transform: rotate(8deg); animation: combo-pop .45s cubic-bezier(.3, 1.8, .5, 1); }
+.combo-badge b { font-weight: 700; font-size: 1.4rem; line-height: 1; letter-spacing: 0; }
+.combo-badge.big { background: radial-gradient(circle at 40% 30%, #f3d891, #c9952f 60%, #8a5d12); color: #2b1d12; box-shadow: 0 0 0 1.5px #5a3a0c, 0 0 18px rgba(240, 200, 90, .7), 0 4px 10px var(--shadow); animation: combo-pop-big .6s cubic-bezier(.3, 1.8, .5, 1); }
+@keyframes combo-pop { from { transform: rotate(8deg) scale(1.7); opacity: 0; } }
+@keyframes combo-pop-big { 0% { transform: rotate(8deg) scale(2.4); opacity: 0; } 60% { transform: rotate(-4deg) scale(1.1); opacity: 1; } }

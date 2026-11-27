@@ -3,7 +3,7 @@ import { Art } from '../components/Art'
 import { Glyph } from '../components/Glyph'
 import { bossFor, minionFor } from '../lib/cards'
 import { suggestedFor } from '../lib/character'
-import { duel, SET_HIT, setsDone, workoutDamage, workoutId } from '../lib/combat'
+import { COMBO_STEP, duel, SET_HIT, setsDone, workoutDamage, workoutId } from '../lib/combat'
 import { addDays, formatLong, formatNumber, monthKey, weekStart } from '../lib/dates'
 import { saveWorkout } from '../lib/db'
 import { bossState, sessionDaysInWeek, WEEKLY_AIM, WEEKLY_GOAL, XP } from '../lib/game'
@@ -33,7 +33,6 @@ function stepsOf(list: Exercise[]): Step[] {
     const last = steps.at(-1)
     const sameGroup = !!last && last.group === e.group
     if (sameGroup && last.kind === 'list' && isTick(e)) { last.items.push(e); continue }
-    if (sameGroup && !!e.superset && last.items[0].superset === e.superset) { last.items.push(e); last.kind = 'combo'; continue }
     steps.push({ key: e.id, group: e.group, items: [e], kind: isTick(e) ? 'list' : 'single' })
   }
   return steps
@@ -220,6 +219,13 @@ export function Duel({ data, date, initialType, onExit }: Props) {
     }
   }
 
+  // Combo: sets chained on the card the app brings up. Jumping elsewhere or putting a card off breaks it.
+  const [combo, setCombo] = useState(0)
+  const jump = (to: number, dir: 1 | -1) => {
+    setCombo(0)
+    go(to, dir)
+  }
+
   // A finished card attacks: a wind-up, a lunge into the creature, the impact, then it vanishes.
   const attack = (to: number) => {
     const card = cardRef.current
@@ -279,8 +285,25 @@ export function Duel({ data, date, initialType, onExit }: Props) {
   const toggle = (e: Exercise, i: number) => {
     const values = Array.from({ length: e.sets }, (_, k) => workout.sets[e.id]?.[k] ?? 0)
     const on = values[i] > 0
-    save({ sets: { ...workout.sets, [e.id]: values.map((v, k) => (k === i ? (on ? 0 : markOf(e)) : v)) } })
+    const nextCombo = on ? combo : combo + 1
+    save({
+      sets: { ...workout.sets, [e.id]: values.map((v, k) => (k === i ? (on ? 0 : markOf(e)) : v)) },
+      ...(nextCombo > (workout.combo ?? 0) ? { combo: nextCombo } : {}),
+    })
     if (on) return
+    setCombo(nextCombo)
+    // A superset alternates: the partner card comes up next while it still has sets to do.
+    if (e.superset) {
+      const doneAfter = values.filter((v) => v > 0).length + 1
+      const partners = steps
+        .map((st, k) => ({ st, k }))
+        .filter(({ st }) => st.group === step.group && st.items[0].superset === e.superset && st.items[0].id !== e.id)
+        .filter(({ st }) => setsDone(workout, st.items[0]) < st.items[0].sets && setsDone(workout, st.items[0]) < doneAfter)
+      if (partners.length) {
+        const after = partners.find(({ k }) => k > index) ?? partners[0]
+        setTimeout(() => go(after.k, after.k > index ? -1 : 1), 500)
+      }
+    }
     punch()
     const lastSet = values.filter((v) => v > 0).length + 1 >= e.sets
     setRestEnd(e.phase === 'main' && !(lastSet && step.kind === 'single') ? clock() + REST_SECONDS * 1000 : null)
@@ -351,7 +374,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
       ev.currentTarget.style.transform = ''
       finishStep()
     } else if (d.dx > SWIPE) {
-      go(index + 1, 1)
+      jump(index + 1, 1)
     } else {
       ev.currentTarget.animate([{ transform: ev.currentTarget.style.transform }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.3, 1.5, .5, 1)' })
       ev.currentTarget.style.transform = ''
@@ -409,7 +432,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
           {!isRun && <ol className="sess-steps">
             {steps.map((s, i) => (
               <li key={s.key}>
-                <button className={`${stepDone(s, workout) ? 'done' : ''}${i === index ? ' current' : ''}`} onClick={() => { setIndex(i); setOverview(false) }}>
+                <button className={`${stepDone(s, workout) ? 'done' : ''}${i === index ? ' current' : ''}`} onClick={() => { setIndex(i); setCombo(0); setOverview(false) }}>
                   <span>{stepTitle(s)}</span>
                   <small>{shortGroup(s.group)}{stepDone(s, workout) ? ' · fait' : ''}</small>
                 </button>
@@ -437,14 +460,14 @@ export function Duel({ data, date, initialType, onExit }: Props) {
           <div className="swipe-stack">
           <div className="swipe-hand">
             {prev ? (
-              <button className={`sess-mini prev${stepDone(prev, workout) ? ' done' : ''}`} onClick={() => go(index - 1, 1)} aria-label={`Revenir à ${stepTitle(prev)}`}>
+              <button className={`sess-mini prev${stepDone(prev, workout) ? ' done' : ''}`} onClick={() => jump(index - 1, 1)} aria-label={`Revenir à ${stepTitle(prev)}`}>
                 <span className="mini-icon"><Art id={prev.items[0].id} icon={iconFor(prev.items[0])} /></span>
                 <span className="mini-text">{stepTitle(prev)}</span>
                 {stepDone(prev, workout) && <span className="mini-seal" aria-hidden="true"><Glyph art="⚔️" /></span>}
               </button>
             ) : <span />}
             {next ? (
-              <button className="sess-mini next" onClick={() => go(index + 1, -1)} aria-label={`Passer à ${stepTitle(next)}`}>
+              <button className="sess-mini next" onClick={() => jump(index + 1, -1)} aria-label={`Passer à ${stepTitle(next)}`}>
                 <span className="mini-icon"><Art id={next.items[0].id} icon={iconFor(next.items[0])} /></span>
                 <span className="mini-text">{stepTitle(next)}</span>
               </button>
@@ -463,6 +486,11 @@ export function Duel({ data, date, initialType, onExit }: Props) {
           >
             <span className="swipe-stamp stamp-done" style={{ opacity: Math.max(0, -pull) }} aria-hidden="true">Fait</span>
             <span className="swipe-stamp stamp-later" style={{ opacity: Math.max(0, pull) }} aria-hidden="true">Plus tard</span>
+            {combo >= 2 && (
+              <span key={combo} className={`combo-badge${combo % COMBO_STEP === 0 ? ' big' : ''}`} aria-live="polite">
+                Combo <b>×{combo}</b>
+              </span>
+            )}
 
             <p className="cv-kicker">
               {shortGroup(step.group)} {phasePos} / {phaseCount}
@@ -543,7 +571,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
                   className={`${stepDone(st, workout) ? 'done' : ''}${i === index && !overview ? ' current' : ''}`}
                   aria-label={`Carte ${i + 1} : ${stepTitle(st)}${stepDone(st, workout) ? ', faite' : ''}`}
                   aria-current={i === index && !overview ? 'step' : undefined}
-                  onClick={() => { setOverview(false); if (i !== index) go(i, i > index ? -1 : 1) }}
+                  onClick={() => { setOverview(false); if (i !== index) jump(i, i > index ? -1 : 1) }}
                 />
               </li>
             ))}

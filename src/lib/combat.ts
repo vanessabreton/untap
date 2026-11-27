@@ -81,19 +81,25 @@ export function crits(w: Workout, history: Workout[]) {
   })
 }
 
+// Chaining sets without skipping builds a combo: +1 boss damage per 4, at most +3 a session.
+export const COMBO_STEP = 4
+export const MAX_COMBO_BONUS = 3
+export const comboBonus = (best = 0) => Math.min(MAX_COMBO_BONUS, Math.floor(best / COMBO_STEP))
+
 export function workoutDamage(w: Workout, history: Workout[]) {
   const pct = completion(w)
   if (isCardio(w)) {
     const minutes = w.minutes ?? 0
     const finisher = (w.sets.finisher?.[0] ?? 0) > 0 ? CRIT : 0
     const base = minutes > 0 ? Math.min(MAX_CARDIO, Math.round(SHOW_UP + CARDIO_PER_MINUTE * minutes)) : 0
-    return { base, crit: finisher, total: base + finisher, completion: pct, crits: [] as Exercise[] }
+    return { base, crit: finisher, combo: 0, total: base + finisher, completion: pct, crits: [] as Exercise[] }
   }
   const full = ROUTINES[w.type].fullDamage
   const hits = crits(w, history)
   const base = pct > 0 ? Math.round(SHOW_UP + (full - SHOW_UP) * pct) : 0
   const crit = Math.min(hits.length * CRIT, MAX_CRIT)
-  return { base, crit, total: base + crit, completion: pct, crits: hits }
+  const combo = comboBonus(w.combo)
+  return { base, crit, combo, total: base + crit + combo, completion: pct, crits: hits }
 }
 
 // The fight against the boss's creature: every set lands a hit, a crit a bigger one.
