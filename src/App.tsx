@@ -49,12 +49,12 @@ export default function App() {
   return (
     <div className={`app${mode ? ' in-mode' : ''}`}>
       <GlyphDefs />
-      {mode ? (
-        <header className={`mode-bar${mode === 'duel' ? ' plain' : ''}`}>
-          {mode === 'duel' ? <span className="mode-spacer" /> : <button className="mode-back" onClick={() => setMode(null)}>
+      {mode === 'duel' ? null : mode === 'boss' ? (
+        <header className="mode-bar">
+          <button className="mode-back" onClick={() => setMode(null)}>
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
             Tour
-          </button>}
+          </button>
           <span className="mode-title">{MODE_TITLE[mode]}</span>
           <span className="mode-spacer" />
         </header>

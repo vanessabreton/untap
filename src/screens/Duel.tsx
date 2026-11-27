@@ -67,6 +67,42 @@ function iconFor(e: Exercise) {
   return '⚔️'
 }
 
+const headTaunt = (left: number, hp: number) => {
+  const pct = hp ? left / hp : 1
+  if (pct > 0.66) return 'Le coup porte. Elle grogne.'
+  if (pct > 0.33) return 'Elle vacille !'
+  return 'Elle chancelle, encore un effort !'
+}
+
+// HP as a ring of segments around the portrait, one per card of the session.
+function HpRing({ segments, fraction }: { segments: number; fraction: number }) {
+  const r = 46
+  const gap = segments > 1 ? 4 : 0
+  const step = 360 / segments
+  const arc = (from: number, to: number) => {
+    const p = (a: number) => [50 + r * Math.sin((a * Math.PI) / 180), 50 - r * Math.cos((a * Math.PI) / 180)]
+    const [x1, y1] = p(from)
+    const [x2, y2] = p(to)
+    return `M ${x1} ${y1} A ${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${x2} ${y2}`
+  }
+  const lit = fraction * segments
+  return (
+    <svg className="dh-ring" viewBox="0 0 100 100" aria-hidden="true">
+      {Array.from({ length: segments }, (_, i) => {
+        const from = i * step + gap / 2
+        const to = (i + 1) * step - gap / 2
+        const fill = Math.max(0, Math.min(1, lit - i))
+        return (
+          <g key={i}>
+            <path d={arc(from, to)} className="dh-ring-empty" />
+            {fill > 0 && <path d={arc(from, from + (to - from) * fill)} className="dh-ring-hp" />}
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
 const stepTitle = (s: Step) => (s.kind === 'list' ? shortGroup(s.group) : s.items.map((e) => e.name).join(' + '))
 
 const vibrate = (pattern: number | number[]) => {
@@ -345,21 +381,22 @@ export function Duel({ data, date, initialType, onExit }: Props) {
 
   return (
     <div className="screen session">
-      <div className={`sess-foe color-${opponent.color}${fight.ko ? ' ko' : ''}`}>
-        <div ref={foeRef} className="sess-foe-art">
-          <Art id={opponent.name} icon={opponent.art} />
+      <header className={`duel-head color-${opponent.color}${fight.ko ? ' ko' : ''}`}>
+        <div ref={foeRef} className="dh-medallion">
+          <HpRing segments={Math.max(1, isRun ? 6 : steps.length)} fraction={fight.hp ? hpLeft / fight.hp : 0} />
+          <div className="dh-portrait"><Art id={opponent.name} icon={opponent.art} /></div>
+          {fight.ko && <span className="dh-ko" aria-hidden="true">K.O.</span>}
           {hits.map((h) => <span key={h.id} className="sess-hit" aria-hidden="true">−{formatNumber(h.amount)}</span>)}
         </div>
-        <div className="sess-foe-body">
-          <p className="sess-foe-name">{opponent.name}<span className="sess-foe-hp">{fight.ko ? 'K.O.' : `${formatNumber(hpLeft)} / ${formatNumber(fight.hp)} PV`}</span></p>
-          <div className="sess-hp" role="img" aria-label={`${formatNumber(hpLeft)} points de vie sur ${formatNumber(fight.hp)}`} style={{ '--segments': Math.max(1, isRun ? 6 : steps.length) } as CSSProperties}>
-            <span style={{ width: `${(hpLeft / fight.hp) * 100}%` }} />
-          </div>
+        <div className="dh-text">
+          <p className="dh-kicker">{routine.name}</p>
+          <h1 className="dh-name">{opponent.name}</h1>
+          <p className="dh-line" aria-label={`${formatNumber(hpLeft)} points de vie sur ${formatNumber(fight.hp)}`}>
+            {fight.ko ? <b>Hors de combat</b> : <><b>{formatNumber(hpLeft)}</b><span> / {formatNumber(fight.hp)} PV</span></>}
+          </p>
+          {!fight.ko && <p className="dh-taunt">{fight.dealt === 0 ? opponent.flavor : headTaunt(hpLeft, fight.hp)}</p>}
         </div>
-        <span className="sess-hp-tag" aria-hidden="true">
-          {fight.ko ? <b>K.O.</b> : <><b>{formatNumber(hpLeft)}</b><small>/{formatNumber(fight.hp)}</small></>}
-        </span>
-      </div>
+      </header>
 
       {overview ? null : isRun ? (
         <section className="swipe-card run-card">
@@ -504,7 +541,16 @@ export function Duel({ data, date, initialType, onExit }: Props) {
         <button className="sess-bottom-btn" onClick={onExit}><Glyph art="↻" className="tab-icon" />Tour</button>
         {!isRun && (
           <ol className="sess-dots" aria-label={`${played} cartes faites sur ${steps.length}`}>
-            {steps.map((st, i) => <li key={st.key} className={`${stepDone(st, workout) ? 'done' : ''}${i === index && !overview ? ' current' : ''}`} />)}
+            {steps.map((st, i) => (
+              <li key={st.key}>
+                <button
+                  className={`${stepDone(st, workout) ? 'done' : ''}${i === index && !overview ? ' current' : ''}`}
+                  aria-label={`Carte ${i + 1} : ${stepTitle(st)}${stepDone(st, workout) ? ', faite' : ''}`}
+                  aria-current={i === index && !overview ? 'step' : undefined}
+                  onClick={() => { setOverview(false); if (i !== index) go(i, i > index ? -1 : 1) }}
+                />
+              </li>
+            ))}
           </ol>
         )}
         <button className="sess-bottom-btn" aria-pressed={overview} onClick={() => setOverview(!overview)}>

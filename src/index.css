@@ -1421,3 +1421,40 @@ html:has(.app.in-mode), body:has(.app.in-mode) { background: var(--bg); }
 .sess-bottom-btn .tab-icon { width: 24px; height: 24px; --glyph: #c39a5a; }
 .sess-bottom-btn[aria-pressed='true'] { background: var(--ink-2); color: var(--on-fill); }
 .sess-bottom-btn[aria-pressed='true'] .tab-icon { --glyph: var(--paper-hi); }
+
+/* ════ Session header: the creature's portrait ════ */
+.in-mode main { padding-top: calc(16px + env(safe-area-inset-top)); }
+.session { height: calc(100dvh - 16px - env(safe-area-inset-top)); }
+.duel-head { --c: var(--C); flex: none; position: relative; display: flex; align-items: center; gap: 16px; padding: 14px 16px 14px 12px; border-radius: 18px; background: var(--grain), radial-gradient(ellipse at 18% 50%, color-mix(in srgb, var(--c) 28%, var(--paper-hi)), var(--surface) 62%); box-shadow: 0 0 0 1px var(--line), inset 0 0 0 4px var(--surface), inset 0 0 0 5px color-mix(in srgb, var(--line) 45%, transparent), 0 6px 16px var(--shadow); }
+.dh-medallion { position: relative; flex: none; width: 104px; height: 104px; display: grid; place-items: center; }
+.dh-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.dh-ring path { fill: none; stroke-width: 7; stroke-linecap: round; }
+.dh-ring-empty { stroke: color-mix(in srgb, var(--ink) 22%, transparent); }
+.dh-ring-hp { stroke: #a83a22; transition: d .4s; }
+.dh-portrait { width: 78px; height: 78px; display: grid; place-items: center; border-radius: 50%; background: var(--grain), radial-gradient(circle at 50% 40%, var(--paper-hi), color-mix(in srgb, var(--c) 30%, var(--surface-2))); box-shadow: 0 0 0 1.5px var(--ink), inset 0 0 0 3px var(--paper-hi), inset 0 2px 8px rgba(59, 42, 26, .25); overflow: hidden; }
+.dh-portrait .glyph { width: 54px; height: 54px; --glyph: color-mix(in srgb, var(--c) 70%, var(--paper-hi)); }
+.dh-portrait img { width: 100%; height: 100%; object-fit: cover; }
+.duel-head.ko .dh-portrait { filter: grayscale(1); opacity: .7; }
+.dh-ko { position: absolute; padding: 0 8px; border: 3px double var(--R); border-radius: 5px; background: rgba(248, 240, 220, .8); color: var(--R); font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 1.15rem; letter-spacing: .06em; transform: rotate(-14deg); }
+.duel-head .sess-hit { top: 0; left: 50%; font-size: 1.6rem; }
+.dh-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dh-kicker { margin: 0; font-size: .7rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dh-name { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.45rem; line-height: 1.1; color: var(--ink); text-wrap: balance; }
+.dh-line { margin: 2px 0 0; display: flex; align-items: baseline; gap: 2px; color: var(--ink-2); font-size: .85rem; }
+.dh-line b { font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 1.5rem; line-height: 1; color: #a83a22; }
+.dh-taunt { margin: 0; font-size: .8rem; font-style: italic; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Dots are buttons now: tap one to jump to that card. */
+.sess-dots li { width: auto; height: auto; border: 0; background: none; display: grid; place-items: center; }
+.sess-dots button { width: 12px; height: 12px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: color-mix(in srgb, var(--surface-2) 80%, transparent); box-sizing: content-box; outline-offset: 3px; }
+.sess-dots button.done { background: var(--R); border-color: #5a2215; }
+.sess-dots button.current { width: 20px; height: 20px; background: var(--gold); border-color: #5a3a0c; }
+.sess-dots li button { margin: -8px -2px; border-width: 8px 4px; border-color: transparent; background-clip: padding-box; box-shadow: inset 0 0 0 1px var(--line); }
+.sess-dots li button.done { box-shadow: inset 0 0 0 1px #5a2215; background-color: var(--R); }
+.sess-dots li button.current { box-shadow: inset 0 0 0 1px #5a3a0c; background-color: var(--gold); }
+/* Dots, take two: a generous invisible tap target, the dot drawn inside it. */
+.sess-dots { gap: 0; }
+.sess-dots li button, .sess-dots li button.done, .sess-dots li button.current { width: 18px; height: 34px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; display: grid; place-items: center; }
+.sess-dots li button::after { content: ''; width: 11px; height: 11px; border-radius: 50%; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface-2) 80%, transparent); box-sizing: border-box; }
+.sess-dots li button.done::after { background: var(--R); border-color: #5a2215; }
+.sess-dots li button.current::after { width: 18px; height: 18px; background: var(--gold); border-color: #5a3a0c; }
