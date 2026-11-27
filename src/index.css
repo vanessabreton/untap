@@ -1229,3 +1229,13 @@ html:has(.app.in-mode), body:has(.app.in-mode) { background: var(--bg); }
 /* Card + hand grow with the screen and sit centred as one group. */
 .session .swipe-deck { justify-content: center; padding: 0 0 16%; }
 .swipe-stack { height: min(76%, 640px); max-width: 86%; }
+/* Minis stay inside the screen: no clipping at the edges. */
+.session { overflow: visible; }
+.app.in-mode { overflow-x: clip; }
+.app.in-mode main { overflow-x: visible; }
+.swipe-hand .sess-mini.prev { left: 0; transform: rotate(-11deg); }
+.swipe-hand .sess-mini.next { right: 0; transform: rotate(11deg); }
+.swipe-hand .sess-mini.prev:hover, .swipe-hand .sess-mini.prev:focus-visible { transform: rotate(-11deg); }
+.swipe-hand .sess-mini.next:hover, .swipe-hand .sess-mini.next:focus-visible { transform: rotate(11deg); }
+.session .swipe-deck { padding-bottom: 13%; }
+.swipe-stack { height: min(79%, 640px); }
