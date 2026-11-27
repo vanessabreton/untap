@@ -118,7 +118,14 @@ export function Duel({ data, date, initialType, onExit }: Props) {
 
   // Every blow shows: the card lunges, the creature shakes, a number floats up, the phone buzzes.
   const [hits, setHits] = useState<{ id: number; amount: number }[]>([])
-  const [lunge, setLunge] = useState(0)
+  const foeRef = useRef<HTMLElement>(null)
+  const cardRef = useRef<HTMLElement>(null)
+  // Animations run on the elements themselves, so a blow never rebuilds the cards.
+  const lunge = () =>
+    cardRef.current?.animate(
+      [{ transform: 'rotate(.8deg)' }, { transform: 'translateY(-26px) rotate(-1deg) scale(1.03)', offset: 0.45 }, { transform: 'rotate(.8deg)' }],
+      { duration: 300, easing: 'cubic-bezier(.3, .9, .4, 1)' },
+    )
   const lastDealt = useRef(fight.dealt)
   const hitCount = useRef(0)
   useEffect(() => {
@@ -128,6 +135,15 @@ export function Duel({ data, date, initialType, onExit }: Props) {
     const id = ++hitCount.current
     setHits((h) => [...h, { id, amount: diff }])
     vibrate(18)
+    foeRef.current?.animate(
+      [
+        { transform: 'rotate(-1.5deg)' },
+        { transform: 'translate(-8px, -4px) rotate(-5deg)', filter: 'brightness(1.2) sepia(.4)', offset: 0.25 },
+        { transform: 'translate(5px, 2px) rotate(1.5deg)', offset: 0.55 },
+        { transform: 'rotate(-1.5deg)' },
+      ],
+      { duration: 380, easing: 'ease-out' },
+    )
     setTimeout(() => setHits((h) => h.filter((x) => x.id !== id)), 900)
   }, [fight.dealt])
 
@@ -164,10 +180,14 @@ export function Duel({ data, date, initialType, onExit }: Props) {
     wasKo.current = fight.ko
   }, [fight.ko])
 
+  // Switching routine lands on its first card still to play.
   const pick = (id: RoutineId) => {
+    const w = data.workouts.find((x) => x.id === workoutId(date, id))
+    const open = w ? buildTurns(exercisesFor(id, date)).findIndex((t) => !turnDone(t, w)) : 0
     setType(id)
-    setIndex(0)
+    setIndex(Math.max(0, open))
   }
+  const nextOpen = turns.findIndex((t, i) => i !== index && !turnDone(t, workout))
   const setSets = (e: Exercise, values: number[]) => save({ sets: { ...workout.sets, [e.id]: values } })
   const markOf = (e: Exercise) => (e.measure === 'tick' ? 1 : e.range?.[0] ?? 1)
 
@@ -180,17 +200,17 @@ export function Duel({ data, date, initialType, onExit }: Props) {
     const values = Array.from({ length: e.sets }, (_, i) => workout.sets[e.id]?.[i] ?? 0)
     const slot = values.findIndex((v) => v === 0)
     setSets(e, values.map((v, i) => (i === slot ? markOf(e) : v)))
-    setLunge((n) => n + 1)
+    lunge()
   }
   const toggle = (e: Exercise, i: number) => {
     const values = Array.from({ length: e.sets }, (_, k) => workout.sets[e.id]?.[k] ?? 0)
     const on = values[i] > 0
     setSets(e, values.map((v, k) => (k === i ? (on ? 0 : markOf(e)) : v)))
-    if (!on) setLunge((n) => n + 1)
+    if (!on) lunge()
   }
   const run = (delta: number) => {
     save({ minutes: Math.max(0, (workout.minutes ?? 0) + delta) })
-    if (delta > 0) setLunge((n) => n + 1)
+    if (delta > 0) lunge()
   }
 
   const victoryProps = {
@@ -223,7 +243,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
         <span className="table-candle left" aria-hidden="true"><Glyph art="candle" /></span>
         <span className="table-candle right" aria-hidden="true"><Glyph art="candle" /></span>
 
-        <article key={`foe:${fight.dealt}`} className={`foe-card color-${opponent.color}${fight.dealt > 0 ? ' hit' : ''}${fight.ko ? ' ko' : ''}`}>
+        <article ref={foeRef} className={`foe-card color-${opponent.color}${fight.ko ? ' ko' : ''}`}>
           <p className="card-name">{opponent.name}</p>
           <div className="card-portrait"><Glyph art={opponent.art} className="arena-art" /></div>
           <p className="card-text">{fight.ko ? 'Hors de combat.' : fight.dealt === 0 ? opponent.flavor : taunt(hpLeft, fight.hp)}</p>
@@ -243,7 +263,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
 
         {isRun && runOpen ? (
           <div className="play-slot">
-            <article key={`run:${lunge}`} className={`play-card${lunge ? ' lunging' : ''}`}>
+            <article ref={cardRef} className="play-card drawn">
               <p className="card-name">Course facile</p>
               <div className="card-portrait"><Glyph art="🏃" /></div>
               <p className="card-text">Une allure où tu peux parler. Chaque minute lui enlève 1 PV.</p>
@@ -258,8 +278,9 @@ export function Duel({ data, date, initialType, onExit }: Props) {
         ) : turn && !fight.ko ? (
           <div className="play-slot">
             <article
-              key={`${turn.key}:${lunge}`}
-              className={`play-card${turn.combo ? ' combo' : ''}${lunge ? ' lunging' : ' drawn'}${spent ? ' spent' : ''}`}
+              ref={cardRef}
+              key={`${type}:${turn.key}`}
+              className={`play-card drawn${turn.combo ? ' combo' : ''}${spent ? ' spent' : ''}`}
             >
               <p className="card-kicker">{turn.title}{turn.combo && <span className="combo-tag">Combo</span>}</p>
               <p className="card-name">{turn.items.every(isTick) ? turn.title.split(/\s·\s/)[0] : turn.items.map((e) => e.name).join(' + ')}</p>
@@ -301,7 +322,11 @@ export function Duel({ data, date, initialType, onExit }: Props) {
                 </button>
               </div>
             )}
-            {done && <p className="landed-tag">Coup porté !</p>}
+            {done && nextOpen !== -1 && (
+              <button className="draw-btn" onClick={() => setIndex(nextOpen)}>
+                {spent ? 'Coup porté !' : 'Piocher la carte suivante ›'}
+              </button>
+            )}
           </div>
         ) : null}
 

@@ -734,3 +734,35 @@ main { padding-top: 22px; }
 .hand li:first-child { margin-left: 0; } .hand li:last-child { margin-right: 0; }
 .mini-card { width: 56px; height: 80px; }
 html:has(.app.in-mode), body:has(.app.in-mode) { background: #1a110b; }
+
+/* Table, compact: creature, card and the strike button fit one phone screen. */
+.duel { gap: 10px; }
+.table { gap: 6px; }
+.table-candle, .table-candle .glyph { width: 26px; height: 26px; }
+.foe-card { width: 48%; max-width: 200px; padding: 9px 10px 14px; }
+.foe-card .card-name { font-size: 1rem; }
+.foe-card .card-portrait { height: 82px; margin: 5px 2px; }
+.foe-card .arena-art { width: 64px; height: 64px; }
+.foe-card .card-text { font-size: .72rem; }
+.card-stat { min-width: 38px; height: 38px; bottom: -10px; }
+.card-stat b { font-size: 1.15rem; }
+.board-line { margin: 4px 0 0; font-size: .72rem; }
+.play-slot { gap: 8px; margin-top: 2px; }
+.play-card { width: 80%; padding: 10px 12px 18px; }
+.play-card .card-name { font-size: 1.1rem; }
+.play-card .card-portrait { height: 64px; margin: 5px 2px; }
+.play-card .card-portrait .glyph { width: 48px; height: 48px; }
+.play-card .card-text { font-size: .78rem; }
+.pip { width: 28px; height: 28px; }
+.card-checklist { gap: 3px; }
+.card-checklist li { grid-template-columns: 28px 1fr auto; font-size: .82rem; }
+.strike-row { margin-top: 6px; }
+.strike-btn { min-width: 170px; padding: 9px 26px; font-size: 1.3rem; }
+.hand-row { margin-top: 8px; grid-template-columns: 54px 1fr; }
+.discard-stack { width: 34px; height: 48px; }
+.mini-card { width: 60px; height: 84px; font-size: .64rem; font-weight: 600; }
+.mini-card .glyph { width: 30px; height: 30px; }
+.play-card.drawn { animation: draw-in .38s cubic-bezier(.2, .9, .3, 1.15); }
+.play-card.spent { animation: to-discard .55s .05s cubic-bezier(.5, 0, .7, .4) forwards; }
+.draw-btn { margin-top: 6px; padding: 8px 18px; border: 1px solid rgba(240, 215, 143, .5); border-radius: 99px; background: rgba(240, 215, 143, .1); color: #f0d78f; font-family: var(--display); font-size: 1.1rem; }
+.duel .table-note { margin-top: 4px; }
