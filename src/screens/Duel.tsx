@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Glyph } from '../components/Glyph'
 import { bossFor, minionFor } from '../lib/cards'
 import { suggestedFor } from '../lib/character'
@@ -16,56 +16,46 @@ interface Props {
   onExit: () => void
 }
 
-// A turn is one card: a single exercise, a superset played as a combo, or a run of simple ticks.
-interface Turn {
-  key: string
-  title: string
-  items: Exercise[]
-  combo: boolean
+// The session is dealt phase by phase (warm-up, solid block, the fight, stretching): one hand per phase.
+interface Phase {
+  name: string
+  cards: Exercise[]
 }
 
-const isTick = (e: Exercise) => e.measure === 'tick' && e.sets === 1
-
-function buildTurns(list: Exercise[]): Turn[] {
-  const turns: Turn[] = []
+function phasesOf(list: Exercise[]): Phase[] {
+  const phases: Phase[] = []
   for (const e of list) {
-    const last = turns.at(-1)
-    const sameGroup = !!last && last.items[0].group === e.group
-    const tickRun = sameGroup && isTick(e) && last.items.every(isTick)
-    const combo = sameGroup && !!e.superset && last.items[0].superset === e.superset
-    if (last && (tickRun || combo)) {
-      last.items.push(e)
-      last.combo ||= combo
-    } else {
-      turns.push({ key: e.id, title: e.group, items: [e], combo: false })
-    }
+    const last = phases.at(-1)
+    if (last && last.name === e.group) last.cards.push(e)
+    else phases.push({ name: e.group, cards: [e] })
   }
-  return turns
+  return phases
 }
 
-const turnDone = (t: Turn, w: Workout) => t.items.every((e) => e.optional || setsDone(w, e) >= e.sets)
-const turnFull = (t: Turn, w: Workout) => t.items.every((e) => setsDone(w, e) >= e.sets)
+const cleared = (p: Phase, w: Workout) => p.cards.every((e) => e.optional || setsDone(w, e) >= e.sets)
+const shortName = (group: string) => group.split(/\s·\s/)[0]
 
 // Card art from what the exercise works.
 function artFor(e: Exercise) {
   const n = e.name.toLowerCase()
-  if (e.phase === 'warmup') return '🌅'
-  if (e.phase === 'core') return '🛡️'
-  if (e.phase === 'after') return '🤸'
   if (/hip thrust|pont|fessier/.test(n)) return '🍑'
-  if (/squat|bulgare|fente|leg curl|mollet|tibia|rdl|soulevé|good morning/.test(n)) return '🦵'
+  if (/squat|bulgare|fente|leg curl|mollet|tibia|rdl|soulevé|good morning|split/.test(n)) return '🦵'
   if (/portage|carry|fermier/.test(n)) return '🧺'
   if (/développé|push|press/.test(n)) return '🙌'
   if (/rowing|tirage|pullover|curl|triceps|extension/.test(n)) return '💪'
-  if (/planche|dead bug|bird dog|pallof|copenhag/.test(n)) return '🛡️'
-  if (/course|jog|run/.test(n)) return '🏃'
+  if (/planche|dead bug|bird dog|pallof|copenhag|gainage/.test(n)) return '🛡️'
+  if (/course|jog|accélération/.test(n)) return '🏃'
+  if (e.phase === 'warmup') return '🌅'
+  if (e.phase === 'core') return '🛡️'
+  if (e.phase === 'after') return '🤸'
   return '⚔️'
 }
 
 const spec = (e: Exercise) => {
   const unit = e.measure === 'sec' ? ' s' : ''
   const range = e.range ? (e.range[0] === e.range[1] ? `${e.range[0]}${unit}` : `${e.range[0]}-${e.range[1]}${unit}`) : e.detail ?? ''
-  return `${range}${e.per ? ` / ${e.per}` : ''}`
+  const per = e.per ? ` / ${e.per}` : ''
+  return e.sets > 1 ? `${e.sets} × ${range}${per}` : `${range}${per}`
 }
 
 const taunt = (left: number, hp: number) => {
@@ -82,6 +72,8 @@ const vibrate = (pattern: number | number[]) => {
     // No vibration on this device.
   }
 }
+
+const RUN_STEP = 5
 
 export function Duel({ data, date, initialType, onExit }: Props) {
   const planned = suggestedFor(date, data).type
@@ -107,25 +99,29 @@ export function Duel({ data, date, initialType, onExit }: Props) {
   const damage = workoutDamage(workout, data.workouts)
   const hpLeft = Math.max(0, fight.hp - fight.dealt)
   const ramp = rampFor(date)
-  const turns = buildTurns(exercisesFor(type, date))
   const isRun = type === 'cardio'
-  const runOpen = isRun && (workout.minutes ?? 0) < (workout.target ?? DEFAULT_CARDIO_MINUTES)
-  const firstOpen = turns.findIndex((t) => !turnDone(t, workout))
-  const [index, setIndex] = useState(firstOpen === -1 ? 0 : firstOpen)
-  const turn = turns.length ? turns[Math.min(index, turns.length - 1)] : undefined
+  const runTarget = workout.target ?? DEFAULT_CARDIO_MINUTES
+  const phases = phasesOf(exercisesFor(type, date))
+  const openPhase = phases.findIndex((p) => !cleared(p, workout))
+  const [picked, setPicked] = useState<number | null>(null)
+  const target = picked ?? (openPhase === -1 ? Math.max(0, phases.length - 1) : openPhase)
+  // A cleared hand stays on the table a beat before the next one is dealt.
+  const [shown, setShown] = useState(target)
+  useEffect(() => {
+    if (target === shown) return
+    const t = setTimeout(() => setShown(target), picked == null && target > shown ? 800 : 0)
+    return () => clearTimeout(t)
+  }, [target, shown, picked])
+  const phaseIndex = Math.min(shown, Math.max(0, phases.length - 1))
+  const phase = phases[phaseIndex]
   const weekCount = sessionDaysInWeek(data.days, weekStart(date))
   const bossNow = bossState(data.days, monthKey(date), data.workouts)
 
-  // Every blow shows: the card lunges, the creature shakes, a number floats up, the phone buzzes.
-  const [hits, setHits] = useState<{ id: number; amount: number }[]>([])
   const foeRef = useRef<HTMLElement>(null)
-  const cardRef = useRef<HTMLElement>(null)
-  // Animations run on the elements themselves, so a blow never rebuilds the cards.
-  const lunge = () =>
-    cardRef.current?.animate(
-      [{ transform: 'rotate(.8deg)' }, { transform: 'translateY(-26px) rotate(-1deg) scale(1.03)', offset: 0.45 }, { transform: 'rotate(.8deg)' }],
-      { duration: 300, easing: 'cubic-bezier(.3, .9, .4, 1)' },
-    )
+  const cardRefs = useRef(new Map<string, HTMLElement>())
+
+  // The creature takes every blow: a shake, a floating number, a short buzz.
+  const [hits, setHits] = useState<{ id: number; amount: number }[]>([])
   const lastDealt = useRef(fight.dealt)
   const hitCount = useRef(0)
   useEffect(() => {
@@ -147,28 +143,6 @@ export function Duel({ data, date, initialType, onExit }: Props) {
     setTimeout(() => setHits((h) => h.filter((x) => x.id !== id)), 900)
   }, [fight.dealt])
 
-  // A finished card goes to the discard pile and the next unfinished one is drawn.
-  const done = turn ? turnDone(turn, workout) : false
-  const seen = useRef({ key: '', done })
-  const [spent, setSpent] = useState(false)
-  useEffect(() => {
-    const key = `${type}:${index}`
-    const finished = seen.current.key === key && done && !seen.current.done
-    seen.current = { key, done }
-    if (!finished) return
-    const next = turns.findIndex((t, i) => i > index && !turnDone(t, workout))
-    const target = next !== -1 ? next : turns.findIndex((t) => !turnDone(t, workout))
-    if (target === -1 || target === index) return
-    setSpent(true)
-    const t = setTimeout(() => {
-      setSpent(false)
-      setIndex(target)
-    }, 700)
-    return () => clearTimeout(t)
-    // The workout object changes on every save; the turn state is what matters here.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [done, index, type])
-
   // The victory moment shows when the creature falls during this visit, not when reopening a finished fight.
   const [celebrate, setCelebrate] = useState(false)
   const wasKo = useRef(fight.ko)
@@ -180,37 +154,68 @@ export function Duel({ data, date, initialType, onExit }: Props) {
     wasKo.current = fight.ko
   }, [fight.ko])
 
-  // Switching routine lands on its first card still to play.
-  const pick = (id: RoutineId) => {
-    const w = data.workouts.find((x) => x.id === workoutId(date, id))
-    const open = w ? buildTurns(exercisesFor(id, date)).findIndex((t) => !turnDone(t, w)) : 0
-    setType(id)
-    setIndex(Math.max(0, open))
-  }
-  const nextOpen = turns.findIndex((t, i) => i !== index && !turnDone(t, workout))
-  const setSets = (e: Exercise, values: number[]) => save({ sets: { ...workout.sets, [e.id]: values } })
-  const markOf = (e: Exercise) => (e.measure === 'tick' ? 1 : e.range?.[0] ?? 1)
+  // Undo the last card played, for a mistaken tap.
+  const [last, setLast] = useState<{ id: string; slot: number } | { run: number } | null>(null)
+  useEffect(() => {
+    if (!last) return
+    const t = setTimeout(() => setLast(null), 5000)
+    return () => clearTimeout(t)
+  }, [last])
 
-  // Strike: the next set of the card. In a combo the two exercises take turns, like supersets do.
-  const strike = () => {
-    if (!turn) return
-    const open = turn.items.filter((e) => setsDone(workout, e) < e.sets)
-    if (!open.length) return
-    const e = open.reduce((a, b) => (setsDone(workout, b) < setsDone(workout, a) ? b : a))
+  const fly = (key: string) => {
+    const card = cardRefs.current.get(key)
+    const foe = foeRef.current
+    if (!card || !foe) return
+    const a = card.getBoundingClientRect()
+    const b = foe.getBoundingClientRect()
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2)
+    const dy = b.top + b.height / 2 - (a.top + a.height / 2)
+    card.animate(
+      [
+        { transform: 'none', zIndex: 5 },
+        { transform: `translate(${dx * 0.9}px, ${dy * 0.85}px) rotate(-8deg) scale(.8)`, zIndex: 5, offset: 0.45 },
+        { transform: `translate(${dx * 0.75}px, ${dy * 0.7}px) rotate(4deg) scale(.82)`, zIndex: 5, offset: 0.55 },
+        { transform: 'none', zIndex: 5 },
+      ],
+      { duration: 520, easing: 'cubic-bezier(.3, .7, .3, 1)' },
+    )
+  }
+
+  const play = (e: Exercise) => {
     const values = Array.from({ length: e.sets }, (_, i) => workout.sets[e.id]?.[i] ?? 0)
     const slot = values.findIndex((v) => v === 0)
-    setSets(e, values.map((v, i) => (i === slot ? markOf(e) : v)))
-    lunge()
+    if (slot === -1) return
+    fly(e.id)
+    // The blow lands as the card reaches the creature.
+    setTimeout(() => {
+      save({ sets: { ...workout.sets, [e.id]: values.map((v, i) => (i === slot ? (e.measure === 'tick' ? 1 : e.range?.[0] ?? 1) : v)) } })
+    }, 230)
+    setLast({ id: e.id, slot })
   }
-  const toggle = (e: Exercise, i: number) => {
-    const values = Array.from({ length: e.sets }, (_, k) => workout.sets[e.id]?.[k] ?? 0)
-    const on = values[i] > 0
-    setSets(e, values.map((v, k) => (k === i ? (on ? 0 : markOf(e)) : v)))
-    if (!on) lunge()
+  const playRun = () => {
+    fly('run')
+    setTimeout(() => save({ minutes: (workout.minutes ?? 0) + RUN_STEP }), 230)
+    setLast({ run: RUN_STEP })
   }
-  const run = (delta: number) => {
-    save({ minutes: Math.max(0, (workout.minutes ?? 0) + delta) })
-    if (delta > 0) lunge()
+  const undo = () => {
+    if (!last) return
+    if ('run' in last) save({ minutes: Math.max(0, (workout.minutes ?? 0) - last.run) })
+    else {
+      const values = [...(workout.sets[last.id] ?? [])]
+      values[last.slot] = 0
+      save({ sets: { ...workout.sets, [last.id]: values } })
+    }
+    setLast(null)
+  }
+
+  const pick = (id: RoutineId) => {
+    const w = data.workouts.find((x) => x.id === workoutId(date, id))
+    const list = phasesOf(exercisesFor(id, date))
+    const open = w ? list.findIndex((p) => !cleared(p, w)) : 0
+    setType(id)
+    setPicked(null)
+    setShown(open === -1 ? Math.max(0, list.length - 1) : open)
+    setLast(null)
   }
 
   const victoryProps = {
@@ -223,10 +228,6 @@ export function Duel({ data, date, initialType, onExit }: Props) {
     weekCount,
     onExit,
   }
-  const discard = turns.filter((t, i) => i !== index && turnFull(t, workout)).length
-  const hand = turns.map((t, i) => ({ t, i })).filter(({ t, i }) => i !== index && !turnFull(t, workout))
-  const totalStrikes = turn ? turn.items.reduce((n, e) => n + e.sets, 0) : 0
-  const struck = turn ? turn.items.reduce((n, e) => n + Math.min(e.sets, setsDone(workout, e)), 0) : 0
 
   return (
     <div className="screen duel">
@@ -257,96 +258,60 @@ export function Duel({ data, date, initialType, onExit }: Props) {
           {fight.ko && <span className="foe-ko" aria-hidden="true">K.O.</span>}
         </article>
 
-        <p className="board-line">
-          <Glyph art={boss.art} className="inline-glyph" /> Créature de {boss.name}
-        </p>
+        {!fight.ko && (
+          <>
+            {phases.length > 1 && (
+              <ol className="phase-track" aria-label="Phases de la séance">
+                {phases.map((p, i) => (
+                  <li key={p.name}>
+                    <button
+                      className={`${cleared(p, workout) ? 'done' : ''}${i === phaseIndex ? ' current' : ''}`}
+                      aria-current={i === phaseIndex ? 'step' : undefined}
+                      onClick={() => { setPicked(i === openPhase ? null : i); setShown(i) }}
+                    >
+                      {shortName(p.name)}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
 
-        {isRun && runOpen ? (
-          <div className="play-slot">
-            <article ref={cardRef} className="play-card drawn">
-              <p className="card-name">Course facile</p>
-              <div className="card-portrait"><Glyph art="🏃" /></div>
-              <p className="card-text">Une allure où tu peux parler. Chaque minute lui enlève 1 PV.</p>
-              <p className="run-minutes"><b>{formatNumber(workout.minutes ?? 0)}</b> / {formatNumber(workout.target ?? DEFAULT_CARDIO_MINUTES)} min</p>
-              <span className="card-stat card-sets"><b>+5</b><small>min</small></span>
-            </article>
-            <div className="strike-row">
-              <button className="ghost-btn small undo" disabled={!workout.minutes} onClick={() => run(-5)}>−5</button>
-              <button className="strike-btn" onClick={() => run(5)}>Frapper <small>+5 min</small></button>
-            </div>
-          </div>
-        ) : turn && !fight.ko ? (
-          <div className="play-slot">
-            <article
-              ref={cardRef}
-              key={`${type}:${turn.key}`}
-              className={`play-card drawn${turn.combo ? ' combo' : ''}${spent ? ' spent' : ''}`}
-            >
-              <p className="card-kicker">{turn.title}{turn.combo && <span className="combo-tag">Combo</span>}</p>
-              <p className="card-name">{turn.items.every(isTick) ? turn.title.split(/\s·\s/)[0] : turn.items.map((e) => e.name).join(' + ')}</p>
-              <div className="card-portrait"><Glyph art={artFor(turn.items[0])} /></div>
-              {turn.items.every(isTick) ? (
-                <ul className="card-checklist">
-                  {turn.items.map((e) => {
-                    const on = setsDone(workout, e) >= 1
-                    return (
-                      <li key={e.id}>
-                        <button className={`pip${on ? ' on' : ''}`} aria-pressed={on} aria-label={e.name} onClick={() => toggle(e, 0)} />
-                        <span>{e.name}{e.optional && <small> · optionnel</small>}</span>
-                        {e.detail && <small>{e.detail}</small>}
-                      </li>
-                    )
-                  })}
-                </ul>
-              ) : (
-                turn.items.map((e) => (
-                  <div key={e.id} className="card-move">
-                    {turn.combo && <p className="card-move-name">{e.name}</p>}
-                    <p className="card-text">{e.sets} séries · {spec(e)}{e.optional ? ' · optionnel' : ''}</p>
-                    <div className="pips" role="group" aria-label={`Séries de ${e.name}`}>
-                      {Array.from({ length: e.sets }, (_, i) => {
-                        const on = (workout.sets[e.id]?.[i] ?? 0) > 0
-                        return <button key={i} className={`pip${on ? ' on' : ''}`} aria-pressed={on} aria-label={`Série ${i + 1}`} onClick={() => toggle(e, i)} />
-                      })}
-                    </div>
-                  </div>
-                ))
+            <p className="hand-hint">
+              {isRun ? 'Tape la carte à chaque tranche de 5 minutes.' : phase && cleared(phase, workout) ? 'Main jouée !' : 'Tape une carte quand la série est faite.'}
+              {last && <button className="undo-btn" onClick={undo}>↶ Annuler</button>}
+            </p>
+
+            <div key={`${type}:${phaseIndex}`} className="hand-cards dealing" aria-label="Ta main">
+              {isRun && (
+                <PlayingCard
+                  ref={(el) => { if (el) cardRefs.current.set('run', el); else cardRefs.current.delete('run') }}
+                  name="Course facile"
+                  art="🏃"
+                  spec={`${formatNumber(workout.minutes ?? 0)} / ${formatNumber(runTarget)} min`}
+                  total={Math.ceil(runTarget / RUN_STEP)}
+                  done={Math.min(Math.ceil(runTarget / RUN_STEP), Math.floor((workout.minutes ?? 0) / RUN_STEP))}
+                  onPlay={playRun}
+                  index={0}
+                />
               )}
-              {turn.items.length === 1 && turn.items[0].note && <p className="card-note">{turn.items[0].note}</p>}
-              <span className="card-stat card-sets"><b>{struck}</b><small>/ {totalStrikes}</small></span>
-            </article>
-            {!done && (
-              <div className="strike-row">
-                <button className="strike-btn" onClick={strike}>
-                  Frapper <small>{turn.items.every(isTick) ? 'coche le suivant' : 'série terminée'}</small>
-                </button>
-              </div>
-            )}
-            {done && nextOpen !== -1 && (
-              <button className="draw-btn" onClick={() => setIndex(nextOpen)}>
-                {spent ? 'Coup porté !' : 'Piocher la carte suivante ›'}
-              </button>
-            )}
-          </div>
-        ) : null}
-
-        {!fight.ko && (hand.length > 0 || discard > 0) && (
-          <div className="hand-row">
-            <div className="discard" aria-label={`${discard} cartes jouées`}>
-              {discard > 0 && <span className="discard-stack" />}
-              <small>{discard} jouée{discard > 1 ? 's' : ''}</small>
-            </div>
-            <ol className="hand" aria-label="Ta main" style={{ '--n': hand.length } as CSSProperties}>
-              {hand.map(({ t, i }, k) => (
-                <li key={t.key} style={{ '--k': k - (hand.length - 1) / 2 } as CSSProperties}>
-                  <button className="mini-card" onClick={() => setIndex(i)} aria-label={`Jouer : ${t.items.map((e) => e.name).join(', ')}`}>
-                    <Glyph art={artFor(t.items[0])} />
-                    <span>{t.items.every(isTick) ? t.title.split(/\s·\s/)[0] : t.items[0].name}</span>
-                  </button>
-                </li>
+              {phase && (!isRun || phase.cards.length > 0) && phase.cards.map((e, i) => (
+                <PlayingCard
+                  key={`${type}:${e.id}`}
+                  ref={(el) => { if (el) cardRefs.current.set(e.id, el); else cardRefs.current.delete(e.id) }}
+                  name={e.name}
+                  art={artFor(e)}
+                  spec={spec(e)}
+                  note={e.optional ? 'optionnel' : e.superset ? `combo ${e.superset}` : undefined}
+                  total={e.sets}
+                  done={Math.min(e.sets, setsDone(workout, e))}
+                  onPlay={() => play(e)}
+                  index={i + (isRun ? 1 : 0)}
+                />
               ))}
-            </ol>
-          </div>
+            </div>
+
+            {phase && !isRun && phase.cards.length === 1 && phase.cards[0].note && <p className="card-tip">{phase.cards[0].note}</p>}
+          </>
         )}
       </div>
 
@@ -360,6 +325,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
         <summary><strong>{routine.name}</strong> · {routine.minutes} · {formatLong(date)}</summary>
         {ramp && <p className="note"><strong>{ramp.label}.</strong> {ramp.notes}</p>}
         {routine.footer && <p className="note">{routine.footer}</p>}
+        {phase && phase.cards.filter((e) => e.note).map((e) => <p key={e.id} className="note"><strong>{e.name} :</strong> {e.note}</p>)}
       </details>
 
       {celebrate && (
@@ -370,6 +336,43 @@ export function Duel({ data, date, initialType, onExit }: Props) {
         </div>
       )}
     </div>
+  )
+}
+
+interface CardProps {
+  ref: (el: HTMLButtonElement | null) => void
+  name: string
+  art: string
+  spec: string
+  note?: string
+  total: number
+  done: number
+  index: number
+  onPlay: () => void
+}
+
+function PlayingCard({ ref, name, art, spec, note, total, done, index, onPlay }: CardProps) {
+  const spent = done >= total
+  return (
+    <button
+      ref={ref}
+      className={`hand-card${spent ? ' spent' : ''}`}
+      style={{ animationDelay: `${index * 70}ms` }}
+      disabled={spent}
+      onClick={onPlay}
+      aria-label={`${name}, ${spec}, ${done} sur ${total}${spent ? ', jouée' : ''}`}
+    >
+      {note && <span className="hand-card-note">{note}</span>}
+      <span className="hand-card-name">{name}</span>
+      <span className="hand-card-art"><Glyph art={art} /></span>
+      <span className="hand-card-spec">{spec}</span>
+      {total > 1 && (
+        <span className="hand-card-pips" aria-hidden="true">
+          {Array.from({ length: total }, (_, i) => <i key={i} className={i < done ? 'on' : ''} />)}
+        </span>
+      )}
+      {spent && <span className="hand-card-seal" aria-hidden="true"><Glyph art="⚔️" /></span>}
+    </button>
   )
 }
 
