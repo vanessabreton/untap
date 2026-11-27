@@ -344,7 +344,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
           {hits.map((h) => <span key={h.id} className="sess-hit" aria-hidden="true">−{formatNumber(h.amount)}</span>)}
         </div>
         <div className="sess-foe-body">
-          <p className="sess-foe-name">{opponent.name}</p>
+          <p className="sess-foe-name">{opponent.name}<span className="sess-foe-hp">{fight.ko ? 'K.O.' : `${formatNumber(hpLeft)} / ${formatNumber(fight.hp)} PV`}</span></p>
           <div className="sess-hp" role="img" aria-label={`${formatNumber(hpLeft)} points de vie sur ${formatNumber(fight.hp)}`} style={{ '--segments': Math.max(1, isRun ? 6 : steps.length) } as CSSProperties}>
             <span style={{ width: `${(hpLeft / fight.hp) * 100}%` }} />
           </div>
@@ -494,10 +494,14 @@ export function Duel({ data, date, initialType, onExit }: Props) {
       )}
 
       <nav className="sess-bottom">
-        <button className="sess-bottom-btn" onClick={onExit}>‹ Tour</button>
-        {!isRun && <span className="sess-bottom-count">{played} / {steps.length}</span>}
+        <button className="sess-bottom-btn" onClick={onExit}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>Tour</button>
+        {!isRun && (
+          <ol className="sess-dots" aria-label={`${played} cartes faites sur ${steps.length}`}>
+            {steps.map((st, i) => <li key={st.key} className={`${stepDone(st, workout) ? 'done' : ''}${i === index && !overview ? ' current' : ''}`} />)}
+          </ol>
+        )}
         <button className="sess-bottom-btn" aria-pressed={overview} onClick={() => setOverview(!overview)}>
-          {overview ? 'Cartes' : <><span aria-hidden="true">☰</span> Liste</>}
+          {overview ? 'Cartes' : 'Liste'}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M3 8h10M3 12h10" /></svg>
         </button>
       </nav>
 

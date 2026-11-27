@@ -1185,3 +1185,28 @@ html:has(.app.in-mode), body:has(.app.in-mode) { background: var(--bg); }
 .session .swipe-title { font-size: clamp(1.15rem, 3vh, 1.55rem); }
 .session .sess-set.big { width: 48px; height: 48px; }
 .session .swipe-art.small { max-height: 160px; }
+
+/* Sizes, take three: a creature you notice, a card that fills without crowding, a calm bottom bar. */
+.session .sess-foe { padding: 10px 14px; gap: 14px; }
+.session .sess-foe-art, .session .sess-foe-art .glyph { width: 54px; height: 54px; }
+.sess-foe-name { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 1.15rem; }
+.sess-foe-hp { flex: none; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: .85rem; letter-spacing: .03em; color: var(--R); }
+.session .sess-hp { height: 16px; border-radius: 4px; box-shadow: 0 0 0 1.5px var(--ink); }
+.session .sess-heart { width: 58px; height: 54px; }
+.session .sess-heart b { font-size: 1.35rem; }
+
+.swipe-stack { height: min(calc(100% - 58px), 560px); max-width: 87%; }
+.swipe-nav { width: min(96%, 400px); margin-top: -44px; }
+.session .swipe-title { font-size: clamp(1.2rem, 3.2vh, 1.6rem); }
+.session .sess-set.big { width: 50px; height: 50px; }
+.session .swipe-art.small { max-height: 180px; }
+
+.sess-bottom { padding: 4px 2px calc(12px + env(safe-area-inset-bottom)); }
+.sess-bottom-btn { min-height: 44px; padding: 0 6px; gap: 4px; border: 0; background: transparent; color: var(--ink-2); font-size: .88rem; }
+.sess-bottom-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sess-bottom-btn[aria-pressed='true'] { background: transparent; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.sess-dots { list-style: none; margin: 0; padding: 0; display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; max-width: 55%; }
+.sess-dots li { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--line) 40%, transparent); }
+.sess-dots li.done { background: var(--R); }
+.sess-dots li.current { background: var(--gold); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 35%, transparent); }
+.sess-foe-hp { display: none; }
