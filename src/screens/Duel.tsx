@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { Art } from '../components/Art'
 import { Glyph } from '../components/Glyph'
 import { bossFor, minionFor } from '../lib/cards'
@@ -17,22 +17,32 @@ interface Props {
   onExit: () => void
 }
 
-interface Group {
-  name: string
+// One card per thing to do: an exercise, a superset as a combo, or a whole warm-up / stretching list.
+interface Step {
+  key: string
+  group: string
   items: Exercise[]
+  kind: 'single' | 'combo' | 'list'
 }
 
-function groupsOf(list: Exercise[]): Group[] {
-  const groups: Group[] = []
+const isTick = (e: Exercise) => e.measure === 'tick' && e.sets === 1
+
+function stepsOf(list: Exercise[]): Step[] {
+  const steps: Step[] = []
   for (const e of list) {
-    const last = groups.at(-1)
-    if (last && last.name === e.group) last.items.push(e)
-    else groups.push({ name: e.group, items: [e] })
+    const last = steps.at(-1)
+    const sameGroup = !!last && last.group === e.group
+    if (sameGroup && last.kind === 'list' && isTick(e)) { last.items.push(e); continue }
+    if (sameGroup && !!e.superset && last.items[0].superset === e.superset) { last.items.push(e); last.kind = 'combo'; continue }
+    steps.push({ key: e.id, group: e.group, items: [e], kind: isTick(e) ? 'list' : 'single' })
   }
-  return groups
+  return steps
 }
 
 const isDone = (e: Exercise, w: Workout) => setsDone(w, e) >= e.sets
+const stepDone = (s: Step, w: Workout) => s.items.every((e) => e.optional || isDone(e, w))
+const shortGroup = (g: string) => g.split(/\s·\s/)[0]
+const markOf = (e: Exercise) => (e.measure === 'tick' ? 1 : e.range?.[0] ?? 1)
 
 const spec = (e: Exercise) => {
   const unit = e.measure === 'sec' ? ' s' : ''
@@ -40,6 +50,24 @@ const spec = (e: Exercise) => {
   const per = e.per ? ` / ${e.per}` : ''
   return e.sets > 1 ? `${e.sets} × ${range}${per}` : `${range}${per}`
 }
+
+// Card icon from what the exercise works, until a drawn illustration exists.
+function iconFor(e: Exercise) {
+  const n = e.name.toLowerCase()
+  if (/hip thrust|pont|fessier/.test(n)) return '🍑'
+  if (/squat|bulgare|fente|leg curl|mollet|tibia|rdl|soulevé|good morning|split/.test(n)) return '🦵'
+  if (/portage|carry|fermier/.test(n)) return '🧺'
+  if (/développé|push|press/.test(n)) return '🙌'
+  if (/rowing|tirage|pullover|curl|triceps|extension/.test(n)) return '💪'
+  if (/planche|dead bug|bird dog|pallof|copenhag|gainage/.test(n)) return '🛡️'
+  if (/course|jog|accélération/.test(n)) return '🏃'
+  if (e.phase === 'warmup') return '🌅'
+  if (e.phase === 'core') return '🛡️'
+  if (e.phase === 'after') return '🤸'
+  return '⚔️'
+}
+
+const stepTitle = (s: Step) => (s.kind === 'list' ? shortGroup(s.group) : s.items.map((e) => e.name).join(' + '))
 
 const vibrate = (pattern: number | number[]) => {
   try {
@@ -50,9 +78,9 @@ const vibrate = (pattern: number | number[]) => {
 }
 
 const REST_SECONDS = 90
+const SWIPE = 90
 const clock = () => Date.now()
 
-// The session is a plain list: tap a set when it's done. The creature at the top takes the blows.
 export function Duel({ data, date, initialType, onExit }: Props) {
   const planned = suggestedFor(date, data).type
   const [type, setType] = useState<RoutineId>(() =>
@@ -78,9 +106,14 @@ export function Duel({ data, date, initialType, onExit }: Props) {
   const hpLeft = Math.max(0, fight.hp - fight.dealt)
   const ramp = rampFor(date)
   const isRun = type === 'cardio'
-  const list = exercisesFor(type, date)
-  const groups = groupsOf(list)
-  const current = list.find((e) => !e.optional && !isDone(e, workout))
+  const steps = stepsOf(exercisesFor(type, date))
+  const firstOpen = (w: Workout, list: Step[]) => Math.max(0, list.findIndex((s) => !stepDone(s, w)))
+  const [index, setIndex] = useState(() => firstOpen(workout, steps))
+  const [overview, setOverview] = useState(false)
+  const step = steps[Math.min(index, steps.length - 1)]
+  const prev = index > 0 ? steps[index - 1] : undefined
+  const next = index < steps.length - 1 ? steps[index + 1] : undefined
+  const played = steps.filter((s) => stepDone(s, workout)).length
   const weekCount = sessionDaysInWeek(data.days, weekStart(date))
   const bossNow = bossState(data.days, monthKey(date), data.workouts)
 
@@ -129,29 +162,109 @@ export function Duel({ data, date, initialType, onExit }: Props) {
   const wasKo = useRef(fight.ko)
   useEffect(() => {
     if (fight.ko && !wasKo.current) {
-      setTimeout(() => setCelebrate(true), 400)
+      setTimeout(() => setCelebrate(true), 500)
       vibrate([30, 50, 80, 50, 120])
     }
     wasKo.current = fight.ko
   }, [fight.ko])
 
-  // Opening a session lands on the exercise in progress.
+  // The card leaves to the right when done, to the left when passed, and the next one comes in.
+  const cardRef = useRef<HTMLElement>(null)
+  const [leaving, setLeaving] = useState(false)
+  const go = (to: number, dir: 1 | -1) => {
+    const card = cardRef.current
+    const target = Math.max(0, Math.min(steps.length - 1, to))
+    if (!card || target === index) { setIndex(target); return }
+    setLeaving(true)
+    card.animate(
+      [{ transform: card.style.transform || 'none' }, { transform: `translateX(${dir * 130}%) rotate(${dir * 18}deg)`, opacity: 0 }],
+      { duration: 280, easing: 'cubic-bezier(.5, 0, .7, .5)', fill: 'forwards' },
+    ).onfinish = () => {
+      setLeaving(false)
+      setIndex(target)
+    }
+  }
+  const nextOpen = (from: number) => {
+    const after = steps.findIndex((s, i) => i > from && !stepDone(s, workout))
+    return after !== -1 ? after : Math.min(from + 1, steps.length - 1)
+  }
+
+  // A card whose last set was just tapped flies off by itself.
+  const done = step ? stepDone(step, workout) : false
+  const seen = useRef({ key: '', done })
   useEffect(() => {
-    document.querySelector('.sess-row.now')?.scrollIntoView({ block: 'center' })
-  }, [type])
+    const key = `${type}:${index}`
+    const finished = seen.current.key === key && done && !seen.current.done
+    seen.current = { key, done }
+    if (!finished || index >= steps.length - 1) return
+    const t = setTimeout(() => go(nextOpen(index), 1), 550)
+    return () => clearTimeout(t)
+    // go and nextOpen read the latest workout; the trigger is the card turning done.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [done, index, type])
 
   const toggle = (e: Exercise, i: number) => {
     const values = Array.from({ length: e.sets }, (_, k) => workout.sets[e.id]?.[k] ?? 0)
     const on = values[i] > 0
-    save({ sets: { ...workout.sets, [e.id]: values.map((v, k) => (k === i ? (on ? 0 : e.measure === 'tick' ? 1 : e.range?.[0] ?? 1) : v)) } })
+    save({ sets: { ...workout.sets, [e.id]: values.map((v, k) => (k === i ? (on ? 0 : markOf(e)) : v)) } })
     if (on) return
-    const lastOfAll = list.filter((x) => !x.optional && x.id !== e.id).every((x) => isDone(x, workout)) && values.filter((v) => v > 0).length + 1 >= e.sets
-    setRestEnd(e.phase === 'main' && !lastOfAll ? clock() + REST_SECONDS * 1000 : null)
+    const lastSet = values.filter((v) => v > 0).length + 1 >= e.sets
+    setRestEnd(e.phase === 'main' && !(lastSet && step.kind === 'single') ? clock() + REST_SECONDS * 1000 : null)
     setRestLeft(REST_SECONDS)
   }
 
+  // Swiping right says "done": any set not yet tapped is ticked. Left passes the card for now.
+  const finishStep = () => {
+    if (!step) return
+    const sets = { ...workout.sets }
+    for (const e of step.items) {
+      if (e.optional) continue
+      sets[e.id] = Array.from({ length: e.sets }, (_, k) => (workout.sets[e.id]?.[k] ?? 0) || markOf(e))
+    }
+    save({ sets })
+    setRestEnd(null)
+  }
+
+  const drag = useRef<{ x: number; y: number; dx: number; active: boolean } | null>(null)
+  const [pull, setPull] = useState(0)
+  const onDown = (ev: ReactPointerEvent<HTMLElement>) => {
+    if ((ev.target as HTMLElement).closest('button')) return
+    drag.current = { x: ev.clientX, y: ev.clientY, dx: 0, active: false }
+  }
+  const onMove = (ev: ReactPointerEvent<HTMLElement>) => {
+    const d = drag.current
+    if (!d) return
+    const dx = ev.clientX - d.x
+    if (!d.active && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(ev.clientY - d.y)) {
+      d.active = true
+      try { ev.currentTarget.setPointerCapture(ev.pointerId) } catch { /* pointer already gone */ }
+    }
+    if (!d.active) return
+    d.dx = dx
+    ev.currentTarget.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`
+    setPull(Math.max(-1, Math.min(1, dx / SWIPE)))
+  }
+  const onUp = (ev: ReactPointerEvent<HTMLElement>) => {
+    const d = drag.current
+    drag.current = null
+    setPull(0)
+    if (!d?.active) return
+    if (d.dx > SWIPE) {
+      if (!stepDone(step, workout)) finishStep()
+      go(nextOpen(index), 1)
+    } else if (d.dx < -SWIPE) {
+      go(index + 1, -1)
+    } else {
+      ev.currentTarget.animate([{ transform: ev.currentTarget.style.transform }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.3, 1.5, .5, 1)' })
+      ev.currentTarget.style.transform = ''
+    }
+  }
+
   const pick = (id: RoutineId) => {
+    const w = data.workouts.find((x) => x.id === workoutId(date, id))
+    const list = stepsOf(exercisesFor(id, date))
     setType(id)
+    setIndex(w ? firstOpen(w, list) : 0)
     setRestEnd(null)
   }
 
@@ -176,63 +289,127 @@ export function Duel({ data, date, initialType, onExit }: Props) {
         </span>
       </div>
 
-      <div className="routine-chips" role="group" aria-label="Séance">
-        {choices.map((id) => (
-          <button key={id} aria-pressed={type === id} onClick={() => pick(id)}>
-            {ROUTINES[id].short}
-            {id === planned && <i className="planned" aria-label="proposée aujourd'hui" />}
-          </button>
-        ))}
+      <div className="swipe-bar">
+        <div className="routine-chips" role="group" aria-label="Séance">
+          {choices.map((id) => (
+            <button key={id} aria-pressed={type === id} onClick={() => pick(id)}>
+              {ROUTINES[id].short}
+              {id === planned && <i className="planned" aria-label="proposée aujourd'hui" />}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {isRun && (
-        <section className="sess-group">
-          <h2 className="sess-group-title">La course</h2>
-          <div className="sess-run">
-            <p className="sess-run-time"><b>{formatNumber(workout.minutes ?? 0)}</b> / {formatNumber(workout.target ?? DEFAULT_CARDIO_MINUTES)} min</p>
-            <div className="sess-run-buttons">
-              <button className="ghost-btn small" disabled={!workout.minutes} onClick={() => save({ minutes: Math.max(0, (workout.minutes ?? 0) - 5) })}>−5</button>
-              <button className="primary-btn" onClick={() => save({ minutes: (workout.minutes ?? 0) + 5 })}>+5 min</button>
-            </div>
-            <p className="note">Une allure où tu peux parler.</p>
+      {isRun ? (
+        <section className="swipe-card run-card">
+          <p className="swipe-kicker">La course</p>
+          <h2 className="swipe-title">Course facile</h2>
+          <div className="swipe-art"><Art id="course" icon="🏃" /></div>
+          <p className="sess-run-time"><b>{formatNumber(workout.minutes ?? 0)}</b> / {formatNumber(workout.target ?? DEFAULT_CARDIO_MINUTES)} min</p>
+          <div className="sess-run-buttons">
+            <button className="ghost-btn small" disabled={!workout.minutes} onClick={() => save({ minutes: Math.max(0, (workout.minutes ?? 0) - 5) })}>−5</button>
+            <button className="primary-btn" onClick={() => save({ minutes: (workout.minutes ?? 0) + 5 })}>+5 min</button>
           </div>
+          <p className="swipe-note">Une allure où tu peux parler.</p>
         </section>
+      ) : overview ? (
+        <section className="swipe-overview">
+          <ol>
+            {steps.map((s, i) => (
+              <li key={s.key}>
+                <button className={`${stepDone(s, workout) ? 'done' : ''}${i === index ? ' current' : ''}`} onClick={() => { setIndex(i); setOverview(false) }}>
+                  <span>{stepTitle(s)}</span>
+                  <small>{shortGroup(s.group)}{stepDone(s, workout) ? ' · fait' : ''}</small>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : step && (
+        <div className="swipe-deck">
+          {prev && (
+            <button className={`swipe-peek peek-prev${stepDone(prev, workout) ? ' done' : ''}`} onClick={() => go(index - 1, 1)} aria-label={`Revenir à ${stepTitle(prev)}`}>
+              <span>{stepTitle(prev)}</span>
+              {stepDone(prev, workout) && <i aria-hidden="true"><Glyph art="⚔️" /></i>}
+            </button>
+          )}
+          {next && (
+            <button className="swipe-peek peek-next" onClick={() => go(index + 1, -1)} aria-label={`Passer à ${stepTitle(next)}`}>
+              <span>{stepTitle(next)}</span>
+            </button>
+          )}
+
+          <article
+            key={`${type}:${step.key}`}
+            ref={cardRef}
+            className={`swipe-card${done ? ' done' : ''}${leaving ? ' leaving' : ''}`}
+            onPointerDown={onDown}
+            onPointerMove={onMove}
+            onPointerUp={onUp}
+            onPointerCancel={onUp}
+          >
+            <span className="swipe-stamp stamp-done" style={{ opacity: Math.max(0, pull) }} aria-hidden="true">Fait</span>
+            <span className="swipe-stamp stamp-later" style={{ opacity: Math.max(0, -pull) }} aria-hidden="true">Plus tard</span>
+
+            <p className="swipe-kicker">
+              {shortGroup(step.group)} · {index + 1} / {steps.length}
+              {step.kind === 'combo' && <span className="sess-tag">combo</span>}
+            </p>
+            <h2 className="swipe-title">{stepTitle(step)}</h2>
+
+            {step.kind === 'list' ? (
+              <ul className="swipe-checklist">
+                {step.items.map((e) => {
+                  const on = isDone(e, workout)
+                  return (
+                    <li key={e.id}>
+                      <button className={`sess-set${on ? ' on' : ''}`} aria-pressed={on} aria-label={e.name} onClick={() => toggle(e, 0)}>
+                        {on && <Glyph art="⚔️" />}
+                      </button>
+                      <span className="swipe-check-name">{e.name}{e.optional && <small> · optionnel</small>}</span>
+                      <span className="swipe-check-spec">{spec(e)}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : (
+              <>
+                <div className="swipe-art"><Art id={step.items[0].id} icon={iconFor(step.items[0])} /></div>
+                {step.items.map((e) => {
+                  const values = Array.from({ length: e.sets }, (_, i) => workout.sets[e.id]?.[i] ?? 0)
+                  return (
+                    <div key={e.id} className="swipe-move">
+                      {step.kind === 'combo' && <p className="swipe-move-name">{e.name}</p>}
+                      <p className="swipe-spec">{spec(e)}{e.optional ? ' · optionnel' : ''}</p>
+                      <div className="swipe-sets" role="group" aria-label={`Séries de ${e.name}`}>
+                        {values.map((v, i) => (
+                          <button key={i} className={`sess-set big${v > 0 ? ' on' : ''}`} aria-pressed={v > 0} aria-label={`${e.name}, série ${i + 1}`} onClick={() => toggle(e, i)}>
+                            {v > 0 ? <Glyph art="⚔️" /> : i + 1}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                })}
+                {step.kind === 'single' && step.items[0].note && <p className="swipe-note">{step.items[0].note}</p>}
+              </>
+            )}
+
+            <div className="swipe-actions">
+              <button className="ghost-btn small" onClick={() => go(index + 1, -1)} disabled={index >= steps.length - 1}>← Plus tard</button>
+              <button className="ghost-btn small done-btn" onClick={() => { if (!done) finishStep(); go(nextOpen(index), 1) }}>{done ? 'Suivant →' : 'Fait →'}</button>
+            </div>
+          </article>
+        </div>
       )}
 
-      {groups.map((g) => (
-        <section key={g.name} className="sess-group">
-          <h2 className="sess-group-title">{g.name}</h2>
-          <ul className="sess-list">
-            {g.items.map((e) => {
-              const values = Array.from({ length: e.sets }, (_, i) => workout.sets[e.id]?.[i] ?? 0)
-              const done = isDone(e, workout)
-              const now = current?.id === e.id
-              return (
-                <li key={e.id} className={`sess-row${done ? ' done' : ''}${now ? ' now' : ''}`}>
-                  <div className="sess-row-text">
-                    <p className="sess-name">
-                      {e.name}
-                      {e.superset && <span className="sess-tag">combo {e.superset}</span>}
-                      {e.optional && <span className="sess-tag soft">optionnel</span>}
-                    </p>
-                    <p className="sess-spec">{spec(e)}</p>
-                    {now && e.note && <p className="sess-note">{e.note}</p>}
-                  </div>
-                  <div className="sess-sets" role="group" aria-label={`Séries de ${e.name}`}>
-                    {values.map((v, i) => (
-                      <button key={i} className={`sess-set${v > 0 ? ' on' : ''}`} aria-pressed={v > 0} aria-label={`${e.name}, série ${i + 1}`} onClick={() => toggle(e, i)}>
-                        {v > 0 ? <Glyph art="⚔️" /> : e.sets > 1 ? i + 1 : ''}
-                      </button>
-                    ))}
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      ))}
+      {!isRun && (
+        <button className="overview-toggle" onClick={() => setOverview(!overview)}>
+          {overview ? 'Revenir aux cartes' : `Voir toute la séance · ${played} / ${steps.length} faites`}
+        </button>
+      )}
 
-      {fight.ko ? (
+      {fight.ko && !celebrate ? (
         <section className="sess-done">
           <p><strong>{opponent.name}</strong> est hors de combat.</p>
           <button className="primary-btn" onClick={onExit}>Retour au tour</button>
