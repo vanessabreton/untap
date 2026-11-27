@@ -1377,3 +1377,20 @@ html:has(.app.in-mode), body:has(.app.in-mode) { background: var(--bg); }
 .cv-art.open { justify-content: flex-start; overflow-y: auto; }
 .cv-art.open > .glyph { display: none; }
 .cv-art.open .cv-tip { -webkit-line-clamp: unset; display: block; font-style: normal; color: var(--ink); }
+/* Card + hand fill the space between the creature and the bottom bar, whatever the screen's shape.
+   Group height = card (1.4 W) + hand overhang (0.28 W) ≈ 1.68 W, so W ≤ 57% of the deck's height. */
+.session .swipe-deck { container-type: size; justify-content: center; }
+.swipe-stack { width: min(86cqw, 57cqh); max-width: none; margin: 0 0 calc(min(86cqw, 57cqh) * .28); }
+/* Fill without spilling: the card's width keeps the hand on screen (hand spans 1.36 W), its height grows
+   with tall screens (up to 1.6 W), and the group (card + the hand hanging below) sits centred. */
+.swipe-stack {
+  --w: min(73.5cqw, 57cqh);
+  --h: min(calc(var(--w) * 1.6), 72cqh);
+  width: var(--w);
+  height: var(--h);
+  aspect-ratio: auto;
+  margin: 0 0 max(0px, calc(var(--w) * .84 - var(--h) * .4));
+}
+.swipe-hand .sess-mini { width: 60%; top: 60%; }
+.swipe-hand .sess-mini.prev { left: -18%; }
+.swipe-hand .sess-mini.next { right: -18%; }
