@@ -318,15 +318,6 @@ export function Duel({ data, date, initialType, onExit }: Props) {
         </span>
       </div>
 
-      <div className="sess-line">
-        <span className="sess-line-text">
-          <strong>{routine.short}</strong>{isRun ? ` · ${formatNumber(workout.minutes ?? 0)} / ${formatNumber(workout.target ?? DEFAULT_CARDIO_MINUTES)} min` : ` · ${played} / ${steps.length} cartes`}
-        </span>
-        <button className="sess-list-btn" aria-pressed={overview} onClick={() => setOverview(!overview)}>
-          {overview ? 'Retour aux cartes' : 'Liste'}
-        </button>
-      </div>
-
       {overview ? null : isRun ? (
         <section className="swipe-card run-card">
           <p className="swipe-kicker">La course</p>
@@ -433,9 +424,9 @@ export function Duel({ data, date, initialType, onExit }: Props) {
               </>
             )}
 
-            <p className="swipe-hint" aria-hidden="true">
-              <span>← fait</span>
-            </p>
+            <button className="swipe-done" onClick={finishStep} disabled={done}>
+              {done ? 'Fait ✓' : 'Fait'}
+            </button>
           </article>
           </div>
 
@@ -443,14 +434,14 @@ export function Duel({ data, date, initialType, onExit }: Props) {
             {prev ? (
               <button className={`sess-mini prev${stepDone(prev, workout) ? ' done' : ''}`} onClick={() => go(index - 1, 1)} aria-label={`Revenir à ${stepTitle(prev)}`}>
                 <span className="mini-icon"><Art id={prev.items[0].id} icon={iconFor(prev.items[0])} /></span>
-                <span className="mini-text"><small>{stepDone(prev, workout) ? 'Fait' : 'Avant'}</small>{stepTitle(prev)}</span>
+                <span className="mini-text">{stepTitle(prev)}</span>
                 {stepDone(prev, workout) && <span className="mini-seal" aria-hidden="true"><Glyph art="⚔️" /></span>}
               </button>
             ) : <span />}
             {next ? (
               <button className="sess-mini next" onClick={() => go(index + 1, -1)} aria-label={`Passer à ${stepTitle(next)}`}>
-                <span className="mini-text"><small>Ensuite</small>{stepTitle(next)}</span>
                 <span className="mini-icon"><Art id={next.items[0].id} icon={iconFor(next.items[0])} /></span>
+                <span className="mini-text">{stepTitle(next)}</span>
               </button>
             ) : <span />}
           </div>
@@ -464,6 +455,14 @@ export function Duel({ data, date, initialType, onExit }: Props) {
           <button className="primary-btn" onClick={onExit}>Retour au tour</button>
         </section>
       )}
+
+      <nav className="sess-bottom">
+        <button className="sess-bottom-btn" onClick={onExit}>‹ Tour</button>
+        {!isRun && <span className="sess-bottom-count">{played} / {steps.length}</span>}
+        <button className="sess-bottom-btn" aria-pressed={overview} onClick={() => setOverview(!overview)}>
+          {overview ? 'Cartes' : <><span aria-hidden="true">☰</span> Liste</>}
+        </button>
+      </nav>
 
       {restEnd && (
         <div className="sess-rest" role="status">

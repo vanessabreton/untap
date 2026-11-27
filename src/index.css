@@ -1121,3 +1121,43 @@ html:has(.app.in-mode), body:has(.app.in-mode) { background: var(--bg); }
 .swipe-overview .routine-chips button { width: auto; display: inline-flex; flex-direction: row; align-items: center; padding: 7px 14px; border-radius: 99px; }
 .swipe-overview .sess-steps button { width: 100%; }
 .swipe-hint { justify-content: flex-start; font-size: .74rem; font-weight: 600; }
+
+/* ════ Session, after the sketch: title, creature, a playing card, minis under its corners, exit and list at the bottom ════ */
+.session { height: calc(100dvh - 70px - env(safe-area-inset-top)); padding-bottom: 0; gap: 10px; }
+.session .swipe-deck { flex: 1; min-height: 0; justify-content: center; gap: 0; padding: 0; }
+.swipe-stack { height: min(calc(100% - 64px), 480px); aspect-ratio: 63 / 92; width: auto; max-width: 78%; }
+.session .swipe-card { padding: 12px 12px 10px; gap: 6px; border-radius: 14px; }
+.session .swipe-kicker { font-size: .64rem; }
+.session .swipe-title { font-size: clamp(1.1rem, 3vh, 1.5rem); }
+.session .swipe-art { flex: 1 1 auto; max-height: none; min-height: 40px; }
+.session .swipe-art.small { flex: 0 1 90px; }
+.session .swipe-spec { font-size: .92rem; }
+.session .sess-set.big { width: 46px; height: 46px; }
+.session .swipe-sets { gap: 10px; }
+.session .swipe-note { -webkit-line-clamp: 2; font-size: .76rem; }
+.session .swipe-checklist li { grid-template-columns: 36px 1fr; }
+.session .swipe-checklist .sess-set { width: 34px; height: 34px; }
+.session .swipe-check-spec { grid-column: 2; text-align: left; font-size: .74rem; margin-top: -4px; }
+.swipe-done { align-self: flex-end; flex: none; margin-top: auto; min-height: 34px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--ink-2); color: var(--on-fill); font-family: 'Oswald', sans-serif; font-weight: 500; font-size: .9rem; letter-spacing: .06em; text-transform: uppercase; }
+.swipe-done:disabled { background: var(--mint); opacity: 1; }
+
+.swipe-nav { width: min(92%, 360px); margin-top: -40px; }
+.sess-mini { width: 44%; max-width: 160px; min-height: 92px; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 4px; padding: 44px 10px 10px; text-align: left; }
+.sess-mini.next { align-items: flex-end; text-align: right; justify-content: flex-end; }
+.sess-mini .mini-icon { position: absolute; top: 40px; left: 10px; width: 0; height: 0; }
+.sess-mini.next .mini-icon { left: auto; right: 10px; }
+.sess-mini { padding-top: 46px; }
+.sess-mini .mini-icon { position: static; width: 28px; height: 28px; border-radius: 50%; }
+.sess-mini .mini-icon .glyph { width: 20px; height: 20px; }
+.sess-mini.prev { transform: rotate(-9deg); }
+.sess-mini.next { transform: rotate(9deg); }
+.sess-mini .mini-text { font-size: .74rem; }
+.sess-mini .mini-seal { bottom: auto; top: 46px; right: 10px; }
+
+.sess-bottom { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0 calc(12px + env(safe-area-inset-bottom)); }
+.sess-bottom-btn { min-height: 40px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--ink); font-family: 'Oswald', sans-serif; font-weight: 500; font-size: .9rem; letter-spacing: .06em; text-transform: uppercase; }
+.sess-bottom-btn[aria-pressed='true'] { background: var(--ink-2); color: var(--on-fill); border-color: var(--ink); }
+.sess-bottom-count { font-family: 'Oswald', sans-serif; font-size: .9rem; color: var(--muted); }
+.sess-rest { bottom: calc(76px + env(safe-area-inset-bottom)); }
+.session .sess-done { display: none; }
+.session .swipe-overview { flex: 1; }
