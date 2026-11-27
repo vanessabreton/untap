@@ -1519,3 +1519,4 @@ html:has(.app.in-mode), body:has(.app.in-mode) { background: var(--bg); }
 .fh-intent span { display: block; font-size: .62rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #a83a22; }
 .foe-head { align-items: center; }
 .fh-side { padding-top: 0; }
+.sess-reset { align-self: flex-start; margin-top: 14px; color: var(--R); border-color: color-mix(in srgb, var(--R) 50%, transparent); }

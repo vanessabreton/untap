@@ -452,6 +452,20 @@ export function Duel({ data, date, initialType, onExit }: Props) {
               </button>
             ))}
           </div>
+          {(played > 0 || (workout.minutes ?? 0) > 0) && (
+            <button
+              className="ghost-btn small sess-reset"
+              onClick={() => {
+                if (!window.confirm(`Recommencer ${routine.short} d'aujourd'hui ? Toutes les séries cochées seront effacées.`)) return
+                save({ sets: {}, minutes: undefined, combo: undefined })
+                setCombo(0)
+                setIndex(0)
+                setOverview(false)
+              }}
+            >
+              Recommencer cette séance
+            </button>
+          )}
           <div className="sess-info">
             <p><strong>{routine.name}</strong> · {routine.minutes} · {formatLong(date)}</p>
             {ramp && <p><strong>{ramp.label}.</strong> {ramp.notes}</p>}
