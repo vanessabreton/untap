@@ -1394,3 +1394,30 @@ html:has(.app.in-mode), body:has(.app.in-mode) { background: var(--bg); }
 .swipe-hand .sess-mini { width: 60%; top: 60%; }
 .swipe-hand .sess-mini.prev { left: -18%; }
 .swipe-hand .sess-mini.next { right: -18%; }
+
+/* ════ Session header and footer ════ */
+/* No title bar: the creature is the header. */
+.in-mode main { padding-top: calc(14px + env(safe-area-inset-top)); }
+.session { height: calc(100dvh - 14px - env(safe-area-inset-top)); gap: 10px; }
+/* Footer in the app's tab-bar style: braided border, icon over label, the dots in between. */
+.sess-bottom { position: relative; margin: 0 -16px; padding: 8px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--grain), color-mix(in srgb, var(--surface-2) 94%, transparent); }
+.sess-bottom::before { content: ''; position: absolute; left: 0; right: 0; top: -6px; height: 6px; background: repeating-linear-gradient(-60deg, #5b4126 0 2px, #b28c55 2px 5px, #6e7f52 5px 7px, #b28c55 7px 9px); border-block: 1px solid #3b2a1a; }
+.sess-bottom-btn { flex-direction: column; gap: 2px; min-width: 76px; min-height: 50px; padding: 4px 10px; border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: var(--muted); font-family: var(--body); font-weight: 400; font-size: .75rem; letter-spacing: 0; text-transform: none; }
+.sess-bottom-btn .tab-icon { width: 24px; height: 24px; --glyph: var(--surface); }
+.sess-bottom-btn[aria-pressed='true'] { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.sess-bottom-btn[aria-pressed='true'] .tab-icon { --glyph: #c39a5a; }
+/* Sets: the prescription, bold, right above the circles. */
+.cv-sets-spec { margin: 0 0 1.4cqh; font-size: max(.9rem, 5cqw); font-weight: 600; color: var(--ink); }
+
+/* Back to the wireframe: a plain centred title, square tiles in the bottom corners. */
+.in-mode main { padding-top: 6px; }
+.mode-bar.plain { background: transparent; backdrop-filter: none; padding-top: calc(14px + env(safe-area-inset-top)); padding-bottom: 4px; }
+.mode-bar.plain::after { display: none; }
+.mode-bar.plain .mode-title { font-size: 1.6rem; }
+.session { height: calc(100dvh - 66px - env(safe-area-inset-top)); }
+.sess-bottom { margin: 0; padding: 4px 0 calc(12px + env(safe-area-inset-bottom)); background: none; }
+.sess-bottom::before { display: none; }
+.sess-bottom-btn { width: 72px; min-width: 0; height: 56px; min-height: 0; padding: 6px 0 4px; gap: 2px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--line) 75%, transparent); background: var(--grain), linear-gradient(170deg, var(--paper-hi), var(--surface-2)); box-shadow: 0 2px 6px var(--shadow); color: var(--ink-2); font-size: .7rem; }
+.sess-bottom-btn .tab-icon { width: 24px; height: 24px; --glyph: #c39a5a; }
+.sess-bottom-btn[aria-pressed='true'] { background: var(--ink-2); color: var(--on-fill); }
+.sess-bottom-btn[aria-pressed='true'] .tab-icon { --glyph: var(--paper-hi); }

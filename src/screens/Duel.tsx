@@ -440,7 +440,6 @@ export function Duel({ data, date, initialType, onExit }: Props) {
               {step.kind === 'combo' && <span className="sess-tag">combo</span>}
             </p>
             <h2 className="cv-title">{stepTitle(step)}</h2>
-            {step.kind === 'single' && <p className="cv-spec">{spec(step.items[0])}{step.items[0].optional ? ' · optionnel' : ''}</p>}
 
             {step.kind === 'list' ? (
               <ul className="cv-art cv-list">
@@ -469,7 +468,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
                     const values = Array.from({ length: e.sets }, (_, i) => workout.sets[e.id]?.[i] ?? 0)
                     return (
                       <div key={e.id} className="cv-set-row">
-                        {step.kind === 'combo' && <span className="cv-set-label">{e.name} · {spec(e)}</span>}
+                        {step.kind === 'combo' ? <span className="cv-set-label">{e.name} · {spec(e)}</span> : <p className="cv-sets-spec">{spec(e)}{e.optional ? ' · optionnel' : ''}</p>}
                         <div className="cv-circles" role="group" aria-label={`Séries de ${e.name}`}>
                           {values.map((v, i) => (
                             <button key={i} className={`sess-set big${v > 0 ? ' on' : ''}`} aria-pressed={v > 0} aria-label={`${e.name}, série ${i + 1}`} onClick={() => toggle(e, i)}>
@@ -502,14 +501,14 @@ export function Duel({ data, date, initialType, onExit }: Props) {
       )}
 
       <nav className="sess-bottom">
-        <button className="sess-bottom-btn" onClick={onExit}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>Tour</button>
+        <button className="sess-bottom-btn" onClick={onExit}><Glyph art="↻" className="tab-icon" />Tour</button>
         {!isRun && (
           <ol className="sess-dots" aria-label={`${played} cartes faites sur ${steps.length}`}>
             {steps.map((st, i) => <li key={st.key} className={`${stepDone(st, workout) ? 'done' : ''}${i === index && !overview ? ' current' : ''}`} />)}
           </ol>
         )}
         <button className="sess-bottom-btn" aria-pressed={overview} onClick={() => setOverview(!overview)}>
-          {overview ? 'Cartes' : 'Liste'}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M3 8h10M3 12h10" /></svg>
+          <Glyph art={overview ? '🃏' : '📜'} className="tab-icon" />{overview ? 'Cartes' : 'Liste'}
         </button>
       </nav>
 
