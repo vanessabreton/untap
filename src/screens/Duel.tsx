@@ -66,11 +66,12 @@ function iconFor(e: Exercise) {
   return '⚔️'
 }
 
+// Neutral lines: creatures are masculine and feminine alike.
 const headTaunt = (left: number, hp: number) => {
   const pct = hp ? left / hp : 1
-  if (pct > 0.66) return 'Le coup porte. Elle grogne.'
-  if (pct > 0.33) return 'Elle vacille !'
-  return 'Elle chancelle, encore un effort !'
+  if (pct > 0.66) return 'Le coup porte !'
+  if (pct > 0.33) return 'Ça vacille !'
+  return 'Encore un effort, c\'est presque fini !'
 }
 
 // Titles keep the exercise's name only; what follows the first comma is a cue shown inside the card.
@@ -411,7 +412,7 @@ export function Duel({ data, date, initialType, onExit }: Props) {
           <p className="fh-kicker">{routine.short}{phaseLabel ? ` · ${phaseLabel}` : ''}</p>
           <div className="fh-bubble">
             <p className="fh-taunt">{fight.ko ? 'Hors de combat.' : fight.dealt === 0 ? opponent.flavor : headTaunt(hpLeft, fight.hp)}</p>
-            {!fight.ko && intent && <p className="fh-intent"><span>Il attend</span>{intent}</p>}
+            {!fight.ko && intent && <p className="fh-intent"><span>Prochain coup</span>{intent}</p>}
           </div>
         </div>
       </header>
