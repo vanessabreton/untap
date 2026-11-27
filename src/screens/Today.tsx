@@ -239,32 +239,36 @@ function CheckinPanel({ day, conditions, onSave: save }: { day: DayLog; conditio
     <section className="panel">
       <h2><Glyph art="lotus" className="h2-glyph" /> Au réveil <small>3 taps, pour ta fiche</small></h2>
       {open ? (
-        <>
+        <div className="checkin-form">
           <div className="checkin-row">
-            <span className="checkin-label">Humeur</span>
-            <div className="checkin-choices five" role="group" aria-label="Humeur">
+            <span className="checkin-label">Humeur<em>{c.mood != null ? MOODS[c.mood - 1] : '·'}</em></span>
+            <div className="moons" role="group" aria-label="Humeur">
               {MOODS.map((m, i) => (
-                <button key={m} aria-pressed={c.mood === i + 1} onClick={() => onSave({ mood: i + 1 })}>{m}</button>
+                <button key={m} aria-label={m} aria-pressed={c.mood === i + 1} onClick={() => onSave({ mood: i + 1 })}>
+                  <Moon phase={i / 4} />
+                </button>
               ))}
             </div>
           </div>
           <div className="checkin-row">
-            <span className="checkin-label">Énergie <small>{c.energy != null ? ENERGIES[c.energy - 1] : ''}</small></span>
-            <div className="energy" role="group" aria-label="Énergie">
+            <span className="checkin-label">Énergie<em>{c.energy != null ? ENERGIES[c.energy - 1] : '·'}</em></span>
+            <div className="candles" role="group" aria-label="Énergie">
               {ENERGIES.map((e, i) => (
-                <button key={e} aria-label={e} aria-pressed={c.energy === i + 1} className={c.energy != null && i < c.energy ? 'lit' : ''} onClick={() => onSave({ energy: i + 1 })} />
+                <button key={e} aria-label={e} aria-pressed={c.energy === i + 1} className={c.energy != null && i < c.energy ? 'lit' : ''} onClick={() => onSave({ energy: i + 1 })}>
+                  <Glyph art="candle" />
+                </button>
               ))}
             </div>
           </div>
           <div className="checkin-row">
-            <span className="checkin-label">Dos</span>
-            <div className="checkin-choices three" role="group" aria-label="Dos">
+            <span className="checkin-label">Dos<em>{c.back ? BACKS.find((b) => b.id === c.back)!.label : '·'}</em></span>
+            <div className="tokens" role="group" aria-label="Dos">
               {BACKS.map((b) => (
-                <button key={b.id} aria-pressed={c.back === b.id} onClick={() => onSave({ back: b.id })}>{b.label}</button>
+                <button key={b.id} className={`token token-${b.id}`} aria-pressed={c.back === b.id} onClick={() => onSave({ back: b.id })}>{b.label}</button>
               ))}
             </div>
           </div>
-        </>
+        </div>
       ) : (
         <button className="checkin-summary" onClick={() => setOpen(true)}>
           <span>{summary}</span>
@@ -314,5 +318,20 @@ function FightCard({ data, date, type, onOpen }: { data: GameData; date: string;
         )}
       </span>
     </button>
+  )
+}
+
+// A moon from new (0) to full (1), lit from the right, for the mood scale.
+function Moon({ phase }: { phase: number }) {
+  const rx = 10 * Math.abs(1 - 2 * phase)
+  const lit = phase <= 0 ? null : phase >= 1
+    ? <circle cx="12" cy="12" r="10" className="moon-lit" />
+    : <path className="moon-lit" d={`M12 2 A10 10 0 0 1 12 22 A${rx} 10 0 0 ${phase < 0.5 ? 0 : 1} 12 2 Z`} />
+  return (
+    <svg className="moon" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" className="moon-dark" />
+      {lit}
+      <circle cx="12" cy="12" r="10" className="moon-rim" />
+    </svg>
   )
 }

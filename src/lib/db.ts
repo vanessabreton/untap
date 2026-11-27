@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
-import { workoutStarted } from './combat'
+import { workoutId, workoutStarted } from './combat'
+import { ROUTINES, type RoutineId } from './program'
 import type { Booster, Claim, DayLog, GameData, Mulligan, Workout } from './types'
 
 class UntapDB extends Dexie {
@@ -20,7 +21,39 @@ class UntapDB extends Dexie {
     this.version(2).stores({ workouts: '&id, date' })
     // Bloc 1 replaced the routines: workouts logged against the old programme no longer map to anything.
     this.version(3).stores({ workouts: '&id, date' }).upgrade((tx) => tx.table('workouts').clear())
+    // Bloc 2 is full body only: the upper/lower days of the past become full body days, as if it had always been so.
+    this.version(4).stores({ workouts: '&id, date' }).upgrade(async (tx) => {
+      await tx.table('days').toCollection().modify((d: DayLog) => {
+        d.sessions = [...new Set(d.sessions.map((s) => (s in TO_FULL ? TO_FULL[s as keyof typeof TO_FULL] : s)))]
+      })
+      const old = (await tx.table('workouts').toArray()) as Workout[]
+      for (const w of old) {
+        if (!(w.type in TO_FULL)) continue
+        const type = TO_FULL[w.type as keyof typeof TO_FULL]
+        await tx.table('workouts').delete(w.id)
+        const id = workoutId(w.date, type)
+        if (await tx.table('workouts').get(id)) continue
+        await tx.table('workouts').put(toFullBody(w, type, id))
+      }
+    })
   }
+}
+
+const TO_FULL = { jambesA: 'fullA', hautA: 'fullB', jambesB: 'fullA', hautB: 'fullB' } as const
+
+// Same share of sets done, carried over to the full body routine, so past fights keep their weight.
+function toFullBody(w: Workout, type: RoutineId, id: string): Workout {
+  const required = (t: RoutineId) => ROUTINES[t].exercises.filter((e) => !e.optional)
+  const before = required(w.type)
+  const total = before.reduce((n, e) => n + e.sets, 0)
+  const done = before.reduce((n, e) => n + (w.sets[e.id] ?? []).slice(0, e.sets).filter((v) => v > 0).length, 0)
+  const share = total ? done / total : 0
+  const sets: Record<string, number[]> = {}
+  for (const e of required(type)) {
+    const n = Math.round(share * e.sets)
+    if (n > 0) sets[e.id] = Array.from({ length: e.sets }, (_, i) => (i < n ? (e.measure === 'tick' ? 1 : e.range?.[0] ?? 1) : 0))
+  }
+  return { ...w, id, type, sets, loads: {}, rir: {} }
 }
 
 export const db = new UntapDB()

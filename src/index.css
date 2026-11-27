@@ -572,3 +572,76 @@ main { padding-top: 22px; }
 .army-art { width: 40px; height: 40px; }
 .manicule { width: 44px; height: 28px; }
 .lab { width: 170px; height: 170px; }
+
+/* ── Combat, turn by turn ── */
+.duel { gap: 12px; }
+.duel > .eyebrow { margin: 0; }
+.routine-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.routine-chips::-webkit-scrollbar { display: none; }
+.routine-chips button { position: relative; flex: none; padding: 7px 14px; border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: 99px; background: transparent; color: var(--ink-2); font-size: .85rem; }
+.routine-chips button[aria-pressed='true'] { background: var(--ink-2); border-color: var(--ink); color: var(--on-fill); font-weight: 600; }
+.routine-chips .planned { position: absolute; top: 3px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+
+.arena { gap: 14px; padding: 14px; }
+.arena-portrait { position: relative; flex: none; width: 76px; height: 76px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent), transparent 70%); }
+.arena .arena-art { width: 68px; height: 68px; }
+.hit-float { position: absolute; top: 0; left: 50%; font-family: var(--display); font-size: 1.5rem; color: var(--R); text-shadow: 0 1px 0 var(--paper-hi), 0 0 6px var(--paper-hi); pointer-events: none; animation: hit-float .9s ease-out forwards; }
+.hp-big { height: 12px; background-image: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(59, 42, 26, .25) calc(10% - 1px) 10%); }
+.hp-big .hp-fill { transition: width .45s cubic-bezier(.3, 1.4, .5, 1); }
+.arena-taunt { margin: 0; font-size: .82rem; font-style: italic; color: var(--ink-2); }
+@keyframes hit-float { from { transform: translate(-50%, 6px) scale(.8); opacity: 0; } 20% { opacity: 1; transform: translate(-50%, -4px) scale(1.15); } to { transform: translate(-50%, -34px) scale(1); opacity: 0; } }
+
+.turns { list-style: none; margin: 0; padding: 0 4px; display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.turns button { width: 14px; height: 14px; padding: 0; border: 1.5px solid var(--line); border-radius: 50%; background: transparent; }
+.turns button.done { background: var(--R); border-color: #5a2215; }
+.turns button.current { box-shadow: 0 0 0 3px var(--surface), 0 0 0 4.5px var(--gold); }
+
+.attack { animation: turn-in .3s ease-out; }
+.attack > .eyebrow { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.combo-tag { padding: 1px 8px; border-radius: 99px; background: var(--U); color: var(--on-fill); font-size: .68rem; letter-spacing: .1em; }
+.attack.landed { box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px color-mix(in srgb, var(--R) 55%, transparent), 0 2px 6px var(--shadow); }
+.strike-block { display: flex; flex-direction: column; gap: 6px; }
+.strike-block + .strike-block { padding-top: 12px; border-top: 1px dashed color-mix(in srgb, var(--line) 45%, transparent); }
+.strike-block h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.35rem; color: var(--ink); }
+.strike-block .spec { margin: 0; color: var(--ink-2); }
+.strike-block .ex-note { margin: 0; color: var(--muted); font-size: .85rem; font-style: italic; }
+.strikes { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.strike { width: 58px; height: 58px; display: grid; place-items: center; padding: 0; border: 2px dashed color-mix(in srgb, var(--line) 80%, transparent); border-radius: 50%; background: transparent; color: var(--muted); font-family: var(--display); font-size: 1.3rem; transition: transform .1s; }
+.strike:active { transform: scale(.92); }
+.strike.next { border-style: solid; border-color: var(--ink-2); color: var(--ink); animation: ready 1.6s ease-in-out infinite; }
+.strike.struck { border: 0; border-radius: 0; background: radial-gradient(circle at 38% 32%, #c0654d, var(--R) 55%, #6e2a1c); clip-path: polygon(101.2% 50.0%, 94.4% 60.1%, 95.0% 71.7%, 84.8% 77.7%, 81.2% 89.1%, 70.3% 92.1%, 61.1% 98.7%, 50.0% 95.5%, 38.9% 98.7%, 30.3% 91.0%, 18.7% 89.2%, 14.4% 78.4%, 5.0% 71.7%, 5.6% 60.1%, 0.0% 50.0%, 4.5% 39.6%, 5.0% 28.3%, 15.2% 22.3%, 18.8% 10.9%, 30.3% 9.0%, 38.6% 0.1%, 50.0% 4.5%, 61.1% 1.3%, 69.7% 9.0%, 80.6% 11.7%, 86.5% 20.9%, 95.0% 28.3%, 94.4% 39.9%); animation: stamp-in .35s cubic-bezier(.3, 1.6, .5, 1); }
+.strike.struck .glyph { width: 30px; height: 30px; --glyph: #f3e3c3; }
+.strike.struck .glyph-fill { stroke: #5a2215; }
+.strike-hint { margin: 0; font-size: .8rem; color: var(--muted); }
+.tick-list { display: grid; gap: 8px; }
+.turn-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.landed-tag { font-family: var(--display); color: var(--R); font-size: 1.1rem; animation: fade-in .2s; }
+@keyframes stamp-in { from { transform: scale(1.8) rotate(-10deg); opacity: 0; } }
+@keyframes ready { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--gold) 25%, transparent); } }
+@keyframes turn-in { from { opacity: 0; transform: translateX(14px); } }
+.arena-art { animation: hit .35s; }
+
+/* ── Check-in, take three: moons, candles and tokens ── */
+.checkin-form { display: flex; flex-direction: column; }
+.checkin-form .checkin-row { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 25%, transparent); }
+.checkin-form .checkin-row:last-child { border-bottom: 0; }
+.checkin-label { display: flex; flex-direction: column; gap: 1px; }
+.checkin-label em { font-style: italic; text-transform: none; letter-spacing: 0; font-size: .95rem; color: var(--ink); font-family: var(--body); }
+.moons, .candles, .tokens { display: flex; justify-content: space-between; align-items: center; }
+.moons button, .candles button { width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: none; display: grid; place-items: center; }
+.moon { width: 30px; height: 30px; transition: transform .15s; }
+.moon-dark { fill: color-mix(in srgb, var(--ink-2) 22%, var(--surface-2)); }
+.moon-lit { fill: #e8cf8e; }
+.moon-rim { fill: none; stroke: var(--ink-2); stroke-width: 1.3; }
+.moons button[aria-pressed='true'] { box-shadow: 0 0 0 1.5px var(--gold); background: color-mix(in srgb, var(--gold) 14%, transparent); }
+.moons button[aria-pressed='true'] .moon { transform: scale(1.12); }
+.moons button[aria-pressed='true'] .moon-lit { fill: #f0d78f; }
+.candles .glyph { width: 30px; height: 30px; --glyph: var(--surface-2); opacity: .55; transition: opacity .15s, transform .15s; }
+.candles button.lit .glyph { --glyph: #e2b45a; opacity: 1; filter: drop-shadow(0 0 4px rgba(226, 180, 90, .55)); }
+.candles button[aria-pressed='true'] .glyph { transform: scale(1.12); }
+.tokens { gap: 6px; justify-content: flex-start; }
+.token { flex: 1; padding: 8px 4px; border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: 99px; background: transparent; color: var(--ink-2); font-size: .82rem; }
+.token[aria-pressed='true'] { color: var(--on-fill); font-weight: 600; border-color: transparent; }
+.token-ok[aria-pressed='true'] { background: var(--mint); }
+.token-sensible[aria-pressed='true'] { background: var(--gold); }
+.token-douleur[aria-pressed='true'] { background: var(--R); }

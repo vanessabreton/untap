@@ -283,7 +283,8 @@ export const CARDIO_OPTIONS: Record<Location, string> = {
 export const DEFAULT_CARDIO_MINUTES = 30
 export const CARDIO_PER_MINUTE = 0.2
 
-export const BLOC2_START = '2026-11-27'
+// Bloc 2 replaces Bloc 1 across the whole app, past days included.
+export const BLOC2_START = '2026-10-01'
 
 // Bloc 1 had fixed weekdays (Sunday is rest, or ski).
 const SCHEDULE: (RoutineId | null)[] = ['jambesA', 'hautA', 'flow', 'jambesB', 'hautB', 'cardio', null]
@@ -306,12 +307,11 @@ export function plannedFor(date: string, workouts: { date: string; type: Routine
 }
 
 export const RAMP: { start: string; label: string; notes: string }[] = [
-  { start: '2026-10-26', label: 'Semaine 1 · 3 séances · 70 %', notes: 'Pas de sauts.' },
-  { start: '2026-11-02', label: 'Semaine 2 · 4 séances · 80 %', notes: 'Flow optionnel. Pas de sauts.' },
-  { start: '2026-11-09', label: 'Semaine 3 · 5 séances · 90 %', notes: 'Sauts réintroduits doucement.' },
-  { start: '2026-11-16', label: 'Programme complet · 100 %', notes: 'Jog à 15 min, +5 min par semaine jusqu\'à 25 min.' },
-  { start: '2026-12-21', label: 'Deload de Noël', notes: '2 séries au lieu de 3.' },
-  { start: '2026-12-28', label: 'Fin du bloc 1', notes: 'Réévaluation après les Fêtes.' },
+  { start: '2026-10-01', label: 'Bloc 2 · full body', notes: 'Full A et Full B en alternance, plus une course facile. Vise 3 séances, 2 suffisent.' },
+  { start: '2026-12-21', label: 'Fêtes · au plancher', notes: '2 séances dans la semaine suffisent, 2 séries par exercice.' },
+  { start: '2027-01-04', label: 'Retour des Fêtes', notes: 'Après 2 semaines d\'arrêt, reprends à environ 70 % et remonte sans rien rattraper.' },
+  { start: '2027-01-11', label: 'Bloc 2 · hiver', notes: 'Full A et Full B en alternance, plus une course facile. Vise 3 séances, 2 suffisent.' },
+  { start: '2027-04-01', label: 'Réévaluation', notes: 'Bilan du bloc avant la saison de course.' },
 ]
 
 export const RAMP_RULE = 'Passe à l\'étape suivante seulement si la récupération est bonne. Très courbaturée, pied qui proteste, mauvais sommeil ou épuisement : refais la même semaine.'

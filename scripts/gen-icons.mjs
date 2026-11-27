@@ -24,7 +24,7 @@ const MAP = {
   '🐻‍❄️': 'polar-bear', '🐧': 'penguin', '🦌': 'deer', '🐇': 'rabbit', '🦩': 'flamingo', '💪': 'biceps',
   '🙌': 'glowing-hands', '🪑': 'wooden-chair', '🤸': 'acrobatic', '🥞': 'meditation', '🥋': 'black-belt',
   '↻': 'cycle', 'oak-leaf': 'oak-leaf', monk: 'monk-face', quill: 'quill-ink', measure: 'measure-tape',
-  pack: 'knapsack', brain: 'brain', lotus: 'lotus', feather: 'feather',
+  pack: 'knapsack', brain: 'brain', lotus: 'lotus', feather: 'feather', candle: 'candle-flame',
 }
 
 const out = {}

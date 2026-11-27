@@ -196,11 +196,6 @@ describe('trend', () => {
 describe('bloc 2 queue', () => {
   const started = (date: string, type: Workout['type']): Workout => ({ id: workoutId(date, type), date, type, location: 'mtl', sets: { rdl: [8] }, loads: {}, rir: {} })
 
-  it('keeps the fixed weekdays before bloc 2', () => {
-    expect(plannedFor('2026-11-23', [])).toBe('jambesA')
-    expect(plannedFor('2026-11-22', [])).toBe(null)
-  })
-
   it('starts with full A, then alternates whatever the weekday', () => {
     expect(plannedFor('2026-11-30', [])).toBe('fullA')
     expect(plannedFor('2026-12-03', [started('2026-11-30', 'fullA')])).toBe('fullB')
